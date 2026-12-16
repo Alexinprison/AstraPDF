@@ -1,0 +1,56 @@
+# AstraPDF
+
+Windows x64 离线 PDF 查看器和编辑器，采用 C#、WPF、.NET Framework 4.8 和 PDFium。
+
+**[下载 Windows x64 便携版](https://github.com/Alexinprison/AstraPDF/releases/latest)** · [中文使用说明](使用说明.md) · [English user guide](User%20Guide.md)
+
+在 Releases 的 Assets 中下载 `AstraPDF-1.7-win-x64.zip`，完整解压后运行 `AstraPDF.exe`。支持 Windows 10 / 11，需要 .NET Framework 4.8 或更高版本。
+
+可替换页面原有中英文文字，添加高亮、便笺与笔迹，合并、拆分、删除、移动或旋转页面。首次启动使用英文，顶部可切换为简体中文。
+
+Ctrl+O 可一次选择多份 PDF，在同一个 Windows 窗口中以标签页打开。单击标签或用 Ctrl+Tab、Ctrl+Shift+Tab 切换。每份文档各自保留阅读位置、搜索、修改和撤销记录。再次打开同一路径会选中已有标签。可在窗口内将两份文档并排阅读。Ctrl+W 关闭当前标签。
+
+保存与另存为在后台写入。保存期间可以继续翻页、滚动、搜索和编辑。期间的新修改将在下次保存时写入。
+
+窗口底部缩放控件左边的四个图标依次为单页、双页、连续阅读和全屏阅读。绿色表示当前布局。
+
+![底部工具栏，当前选中双页视图](docs/reading-controls.png)
+
+双页按 1–2、3–4 配对，单击任一页即可选中它。在缩略图中用 J/K 选页，按 L 进入连续阅读，再用 J/K 上下滚动。按 H 恢复原布局并选中当前页的缩略图。
+
+触摸板双指滑动，或按住鼠标右键拖动。Shift + 滚轮横向滚动，Ctrl + 滚轮围绕指针缩放。按 F11 或点击底部全屏图标可隐藏界面，按 Esc 或 F11 退出。
+
+输入页码再按 G 可直接跳页。dd 删除当前页，d12 或 d3-7 后按 Enter 可删除指定页或连续页。按 u 撤销，保存后仍可撤销和重做。
+
+## 构建
+
+在 Windows 上安装支持 .NET Framework 项目的 .NET SDK。本项目使用 Windows .NET SDK 10.0.402 构建并验证。在项目根目录运行以下命令。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1
+```
+
+构建完成后，便携包位于 `artifacts/`。首次还原需要获取 .NET Framework 参考程序集。PDFium 负责显示 PDF，qpdf 用于在编辑文字时保留同页的其他绘图指令。两者的 Windows x64 运行库均随便携包提供。[PDFium 来源](vendor/pdfium/ORIGIN.md) · [qpdf 来源](vendor/qpdf/ORIGIN.md)
+
+## 验证
+
+```powershell
+dotnet build .\tests\AstraPDF.Tests.csproj -c Release
+$testDir = Join-Path $env:TEMP ("AstraPDF-qa-" + [guid]::NewGuid())
+& .\tests\bin\Release\net48\AstraPDF.Tests.exe $testDir
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\WindowSmoke.ps1 -App .\src\AstraPDF\bin\Release\net48\AstraPDF.exe -ThreePageFixture (Join-Path $testDir "original.pdf")
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\TabSmoke.ps1 -App .\src\AstraPDF\bin\Release\net48\AstraPDF.exe -FixtureDir $testDir
+```
+
+文档测试创建独立的 PDF 样本，验证文字替换、透明渐变和相邻文字的渲染、批注、页面操作、撤销、保存重开和失败回滚。窗口测试在 Windows 桌面操作实际应用，检查单页、双页、连续阅读、全屏切换、小幅横向滚动、页操作快捷键、后台保存，以及同一主窗口内的标签切换、并排阅读和关闭确认。
+
+如有用于复现问题的 546 页《PKU离散数学基础slides.pdf》，可运行专门的课件回归测试。它从原件读取数据，将编辑副本写到临时目录，再逐像素对比。
+
+```powershell
+$slides = Join-Path $env:USERPROFILE 'Downloads\PKU离散数学基础slides.pdf'
+& .\tests\bin\Release\net48\AstraPDF.Tests.exe --course-slides $slides (Join-Path $testDir 'course-slides')
+```
+
+## 许可证
+
+AstraPDF 使用 [MIT 许可证](LICENSE)。随附的第三方组件各自遵循其原有许可，详见 [PDFium 许可](vendor/pdfium/licenses) 和 [qpdf 许可](vendor/qpdf/licenses)。

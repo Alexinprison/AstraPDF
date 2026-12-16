@@ -1,0 +1,96 @@
+# AstraPDF 1.7 User Guide
+
+[中文使用说明](使用说明.md) · [Download the latest release](https://github.com/Alexinprison/AstraPDF/releases/latest)
+
+## Getting started
+
+AstraPDF runs on **Windows 10 or 11, x64**, with .NET Framework 4.8 or later. You can read and edit PDFs offline.
+
+1. Extract the entire ZIP and launch `AstraPDF.exe`. Keep the DLLs in the same folder as the application.
+2. AstraPDF opens in English on first launch. Choose **简体中文** or **English** at the top of the window to switch languages. AstraPDF remembers your choice.
+3. Press `Ctrl+O` to select one or more PDFs, or drag files onto the app icon or the reading window.
+
+## Reading and navigation
+
+The four icons to the left of the zoom controls are **Single page**, **Two pages**, **Continuous** and **Full-screen reading**. Hover over an icon to see its name. Each tab keeps its own layout. The green button in the example below marks the two-page layout.
+
+![The bottom bar with Two pages selected. Continuous and Full-screen reading are to its right.](docs/reading-controls.png)
+
+| Focus or layout | What `J` and `K` do |
+| --- | --- |
+| Thumbnails | Select the next or previous page. Type a number first to move several pages |
+| Single page | Turn to the next or previous page |
+| Two pages | Turn a spread at a time, for example from pages 1–2 to pages 3–4 |
+| Continuous | Scroll down or up. Hold the key or use the wheel to cross page boundaries |
+
+- **Two pages** pairs pages 1–2, 3–4 and so on. An unpaired last page appears centered. Click either page to select it. A green border marks the current page. The bottom navigation buttons and `Page Down` / `Page Up` turn spreads. The page field, editing tools and `dd` act on individual pages.
+- Press `L` or click **Continuous** to read from the selected page. Press `H` to restore the previous single-page or two-page layout and select the current thumbnail.
+- Type a page number followed by `g` or `G` to jump to it. For page 12, press `1`, `2`, then `G`. Press `Esc` to cancel a pending command. Press `gg` for the first page or `Shift+G` for the last.
+- Press `Ctrl+F` to search, `Enter` or `F3` for the next match, and `Shift+F3` for the previous match. In the search and page-number fields, letters, digits and `Delete` edit the field.
+- In **Read**, drag over text with the arrow pointer and press `Ctrl+C` to copy. **Edit text** and **Highlight** use a text cursor. **Note** and **Ink** use a crosshair.
+
+### Panning, zooming and full screen
+
+| Action | Result |
+| --- | --- |
+| Hold the right mouse button and drag | Pan the view |
+| Slide two fingers on a touchpad | Scroll vertically, horizontally or diagonally |
+| `Shift` + wheel | Scroll horizontally. Zoom in first if the page already fits |
+| `Ctrl` + wheel | Zoom around the pointer |
+| `Ctrl` with `+` or `-` | Zoom in or out |
+| `Ctrl+0` | Fit the page. **Fit width** and **Fit page** are also on the bottom bar |
+| `F11` | Enter or leave full screen. `Esc` also exits |
+
+Full screen hides the title bar, tabs, tools, sidebar and scroll bars. During a comparison, only the selected document fills the screen. Drag with either mouse button, zoom with `+` or `-` and turn pages with the left and right arrows or `Page Up` / `Page Down`. Use `Space` to advance and `Shift+Space` to go back. Continuous reading still works with `L` and `J` / `K`.
+
+## Working with multiple PDFs
+
+Each PDF opens in a tab in the same Windows window and keeps its reading position, search, edits and undo history. Opening the same path again selects its tab. Tabs with identical filenames show their folders.
+
+- Click a tab or use `Ctrl+Tab` / `Ctrl+Shift+Tab` to move to the next or previous document.
+- Use **Documents** to compare two PDFs side by side. Click **End comparison** to return to one document.
+- Press `Ctrl+W` or click the × on a tab to close it. The × on the window title bar closes all tabs and asks about each document with unsaved changes.
+
+> In **Organize pages**, dropping several PDFs onto an open document merges them into it. Press `Ctrl+O` to open them separately.
+
+## Editing existing text
+
+Choose **Edit text**, click the text, enter a replacement and confirm. Clear the field to remove the text. AstraPDF edits one text object at a time, keeps its baseline and tries the original font first. When the font lacks a character, AstraPDF tries to embed a suitable system font.
+
+Use **Fit longer text to the original width** to compress a longer replacement horizontally. You can annotate scans, outlined text and text inside reusable graphics with notes or ink. If AstraPDF cannot reliably identify the original text or an inline image boundary, it leaves the page intact and explains the issue.
+
+## Reviewing
+
+In **Review**, drag across text with **Highlight**, click a location with **Note** to enter a comment, or draw on the page with **Ink**.
+
+Use the **Comments** sidebar to locate, view, edit or remove a comment on the current page. Pressing `Delete` in this list removes the selected comment. Saving writes highlights, notes and ink as standard PDF annotations.
+
+## Organizing pages
+
+Use these commands in the document or thumbnail list. Addresses refer to the current page numbering. At least one page must remain.
+
+| Action | Result |
+| --- | --- |
+| `dd` | Delete the current page immediately |
+| `d12` or `d+12`, then `Enter` | Delete page 12 |
+| `d3-7`, then `Enter` | Delete pages 3 through 7 inclusive. Spaces are optional, as in `d 3 - 7` |
+| `Backspace` / `Esc` | Correct or cancel a pending command |
+| `u` or `Ctrl+Z` | Undo one operation. A single undo restores a deleted range and its annotations |
+| `Ctrl+Y` | Redo |
+
+In **Organize pages**, you can also perform the following operations.
+
+- **Delete a selection.** Hold `Ctrl` and click noncontiguous thumbnails, then choose **Delete pages**.
+- **Move or rotate pages.** Drag a thumbnail onto the upper or lower half of another thumbnail, or use **Move earlier**, **Move later** or **Move to**. **Rotate** turns the selection 90° clockwise.
+- **Merge PDFs.** Insert the selected documents after the current page.
+- **Split.** Enter `2,5` to create PDFs for pages 1–2, pages 3–5 and the remaining pages. You can also create a separate PDF for each page. AstraPDF uses the current edits and writes the results to a new folder under your chosen location. Click **Open output folder** to view them.
+
+## Saving and recovery
+
+`Ctrl+S` saves the active PDF. `Ctrl+Shift+S` saves a copy. Keep reading, searching or editing during a save. Each save records the revision at the time you started it. If you make further edits, press `Ctrl+S` again after the first save finishes.
+
+AstraPDF asks before overwriting a file whose contents have changed on disk since you opened or last saved it. If a file was moved or removed, AstraPDF asks before recreating it at the original location. Choose **No** to return to your edits.
+
+Undo and redo remain available after saving. AstraPDF keeps up to 31 undo steps. For larger files it trims the history to limit memory use while retaining the most recent operation. Closing the tab ends the document's undo history.
+
+AstraPDF uses the [MIT License](LICENSE). The `licenses` folder in the portable package includes notices for PDFium, qpdf and their dependencies.
