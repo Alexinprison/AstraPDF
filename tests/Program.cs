@@ -45,6 +45,7 @@ namespace AstraPDF.Tests
                 }
                 SlideGraphics.TestSharedGraphics(root);
                 TestDocument(root);
+                TestBookmarks(root);
                 TestDeleteHistory(root);
                 TestSourceChangeDetection(root);
                 TestBackgroundSave(root);
@@ -278,6 +279,45 @@ namespace AstraPDF.Tests
                 using (var disk = new PdfFile(File.ReadAllBytes(retry), null))
                     Check(disk.Count == 2 && Has(disk, 0, "THIRD"), "a snapshot survives its removal from undo history");
                 Check(File.ReadAllBytes(source).SequenceEqual(original), "background Save As preserves the original source");
+            }
+        }
+
+        private static void TestBookmarks(string root)
+        {
+            using (var empty = new PdfFile(Fixture.Create("Empty"), null))
+                Check(PdfBookmark.Read(empty).Count == 0, "document without bookmarks");
+            using (var cycle = new PdfFile(Fixture.CircularBookmarks(), null))
+                Check(PdfBookmark.Read(cycle).Single().Children.Count == 0, "cycle in bookmark siblings and children");
+
+            string path = Path.Combine(root, "bookmarks.pdf");
+            byte[] bytes = Fixture.Bookmarks();
+            File.WriteAllBytes(path, bytes);
+            using (var session = new DocumentSession(path, bytes, null))
+            {
+                var entries = PdfBookmark.Read(session.Document);
+                var chapter = entries[0];
+                Check(entries.Count == 3 && chapter.Title == "第二章" && chapter.PageNumber == 2 && chapter.Expanded, "Unicode bookmark and initial expansion");
+                var detail = chapter.Children[0];
+                Check(detail.Title == "Details" && detail.PageNumber == 4 && detail.Left == 32 && detail.Top == 200, "nested XYZ destination");
+                var appendix = chapter.Children[1];
+                Check(appendix.PageNumber == 5 && appendix.Top == 520 && appendix.Left == null, "named GoTo action with FitH position");
+                Check(entries[1].PageNumber == null && entries[2].PageNumber == null, "remote and missing targets never select a local page");
+
+                session.DeletePages(new[] { 0, 3 }, 0);
+                chapter.UpdatePageNumbers(session.Document.VisiblePages);
+                Check(chapter.PageNumber == 1 && detail.PageNumber == null && appendix.PageNumber == 3, "deferred page deletion remaps bookmarks");
+                session.Undo();
+                chapter.UpdatePageNumbers(session.Document.VisiblePages);
+                Check(chapter.PageNumber == 2 && detail.PageNumber == 4 && appendix.PageNumber == 5, "undo restores bookmark targets");
+                session.Redo();
+                using (var saved = new PdfFile(session.Document.Serialize(), null))
+                {
+                    var first = PdfBookmark.Read(saved)[0];
+                    Check(first.PageNumber == 1 && first.Children[0].PageNumber == null && first.Children[1].PageNumber == 3, "reopened bookmark targets after deletion");
+                }
+                session.Undo();
+                session.Change("移动页面", 0, f => f.MovePages(new[] { 3 }, 0));
+                Check(PdfBookmark.Read(session.Document)[0].Children[0].PageNumber == 1, "moved page keeps its bookmark");
             }
         }
 

@@ -19,7 +19,9 @@ try {
         Copy-Item -LiteralPath (Join-Path $root $document) -Destination $stage
     }
     [void][IO.Directory]::CreateDirectory((Join-Path $stage 'docs'))
-    Copy-Item -LiteralPath (Join-Path $root 'docs\reading-controls.png') -Destination (Join-Path $stage 'docs')
+    foreach ($image in 'reading-controls.png', 'bookmarks-en.png', 'bookmarks-zh.png') {
+        Copy-Item -LiteralPath (Join-Path $root "docs\$image") -Destination (Join-Path $stage 'docs')
+    }
     Copy-Item -LiteralPath (Join-Path $root 'vendor\pdfium\ORIGIN.md') -Destination (Join-Path $stage 'licenses\ORIGIN.md')
     Copy-Item -LiteralPath (Join-Path $root 'vendor\qpdf\ORIGIN.md') -Destination (Join-Path $stage 'licenses\qpdf\ORIGIN.md')
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -31,7 +33,9 @@ try {
         }
     }
     finally { $zip.Dispose() }
-    $release = Join-Path $artifacts 'AstraPDF-1.7-win-x64.zip'
+    $version = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $stage 'AstraPDF.exe')).Version
+    $packageVersion = if ($version.Build -eq 0) { $version.ToString(2) } else { $version.ToString(3) }
+    $release = Join-Path $artifacts "AstraPDF-$packageVersion-win-x64.zip"
     if (-not ('AstraPDFBuild.AtomicFile' -as [type])) {
         Add-Type -Namespace AstraPDFBuild -Name AtomicFile -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode, SetLastError=true)]

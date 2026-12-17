@@ -37,10 +37,11 @@ namespace AstraPDF
             LanguagePicker.SelectedIndex = Lang.Chinese ? 1 : 0;
             UpdateCommands();
             SetupPageShortcuts();
+            SetupModeMenu();
             ThumbList.GotKeyboardFocus += (s, e) => { if (continuousReading) LeaveReading(false); };
             IsVisibleChanged += (s, e) =>
             {
-                if (!IsVisible) CancelPan();
+                if (!IsVisible) { CancelPan(); CloseModeMenu(); }
                 else if (page != null && (PageImage.Source == null || !VisualTreeHelper.GetDpi(this).Equals(readingDpi)))
                     ScheduleRender();
             };
@@ -59,6 +60,7 @@ namespace AstraPDF
 
         private void RefreshLanguage()
         {
+            CloseModeMenu();
             LanguagePicker.SelectedIndex = Lang.Chinese ? 1 : 0;
             Lang.Apply(this);
             UpdateCommands();
@@ -381,6 +383,7 @@ namespace AstraPDF
 
         internal void DisposeDocument()
         {
+            CloseModeMenu();
             CancelPan();
             session?.Dispose();
             session = null;
@@ -389,8 +392,8 @@ namespace AstraPDF
         private void ModeChanged(object sender, RoutedEventArgs e)
         {
             if (!IsLoaded || session == null) return;
-            if (ReviewMode.IsChecked == true) ShowNotes.IsChecked = true;
-            if (PagesMode.IsChecked == true) ShowThumbs.IsChecked = true;
+            CloseModeMenu();
+            if (sender == ReviewMode || sender == PagesMode) OpenModeMenu((RadioButton)sender);
             UpdateModes();
         }
         private void ReviewToolChanged(object sender, RoutedEventArgs e) { if (IsLoaded) UpdateModes(); }
@@ -399,15 +402,7 @@ namespace AstraPDF
         private void UpdateModes()
         {
             bool review = ReviewMode.IsChecked == true;
-            bool organize = PagesMode.IsChecked == true;
-            ReviewTools.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
-            PageTools.Visibility = organize ? Visibility.Visible : Visibility.Collapsed;
-            ModeHint.Visibility = review || organize ? Visibility.Collapsed : Visibility.Visible;
-            ModeHint.Text = EditMode.IsChecked == true ? T("Click existing text on the page to edit it.", "单击页面上的原有文字进行修改。")
-                : continuousReading ? T("J/K to scroll · H to select pages · number + G to jump", "J/K 上下滚动 · H 返回页面选择 · 页码加 G 跳转")
-                : layout == PageLayout.TwoPage ? T("Click either page to select it · J/K to turn spreads · L for continuous scrolling", "单击左页或右页选中它 · J/K 翻动双页 · L 连续阅读")
-                : T("J/K to turn pages · L to read continuously · number + G to jump · dd to delete · u to undo", "J/K 翻页 · L 连续阅读 · 页码加 G 跳转 · dd 删页 · u 撤销");
-            ReviewHint.Text = NoteTool.IsChecked == true ? T("Click the page to place a note.", "单击页面放置便笺。") : InkTool.IsChecked == true ? T("Click and drag to draw on the page.", "按住鼠标在页面上书写。") : T("Drag across the text you want to highlight.", "拖选要高亮的文字。");
+            UpdateModeTips();
             Overlay.Cursor = ReadingStrip.Cursor = immersive || (!review && EditMode.IsChecked != true) ? Cursors.Arrow :
                 review && HighlightTool.IsChecked != true ? Cursors.Cross : Cursors.IBeam;
             PageFrame.BorderBrush = (Brush)FindResource(
@@ -417,9 +412,11 @@ namespace AstraPDF
 
         private void UpdateSidebar()
         {
-            bool showNotes = ShowNotes.IsChecked == true;
-            ThumbList.Visibility = showNotes ? Visibility.Collapsed : Visibility.Visible;
-            ReviewPanel.Visibility = showNotes ? Visibility.Visible : Visibility.Collapsed;
+            UpdateSidebarWidth();
+            ThumbList.Visibility = ShowThumbs.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            ReviewPanel.Visibility = ShowNotes.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            BookmarkPanel.Visibility = ShowBookmarks.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            if (ShowBookmarks.IsChecked == true && !immersive) UpdateBookmarks();
         }
 
         private void FilesDragOver(object sender, DragEventArgs e)

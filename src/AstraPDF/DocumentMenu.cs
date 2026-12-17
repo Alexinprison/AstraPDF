@@ -67,6 +67,7 @@ namespace AstraPDF
         private void DocumentSizeChanged(object sender, SizeChangedEventArgs e)
         {
             if (BottomBar == null) return;
+            CloseModeMenu();
             UpdateToolbarHeight();
             if (!e.WidthChanged) return;
             double width = e.NewSize.Width;
@@ -86,8 +87,13 @@ namespace AstraPDF
             ToolbarViewport.MaxHeight = Math.Max(36, ActualHeight - BottomBar.ActualHeight - readingSpace);
         }
 
-        private void UpdateSidebarWidth() =>
-            SidebarWidth.Width = new GridLength(immersive ? 0 : ActualWidth < 560 ? 134 : 166);
+        private void UpdateSidebarWidth()
+        {
+            bool compact = ActualWidth < 560;
+            SideTabs.Tag = compact ? "Compact" : null;
+            double width = compact ? 134 : ShowBookmarks.IsChecked == true ? Math.Min(260, ActualWidth * 0.32) : 166;
+            SidebarWidth.Width = new GridLength(immersive ? 0 : width);
+        }
 
         private static void SetCommandRow(FrameworkElement commands, int normalColumn, bool wrap)
         {

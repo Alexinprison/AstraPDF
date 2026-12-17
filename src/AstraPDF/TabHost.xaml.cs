@@ -73,7 +73,7 @@ namespace AstraPDF
 
         private void SelectView(DocumentView view)
         {
-            if (ActiveDocument != view) ActiveDocument?.CancelPan();
+            if (ActiveDocument != view) { ActiveDocument?.CancelPan(); ActiveDocument?.CloseModeMenu(); }
             ActiveDocument = view;
             if (fullScreenReading) LayoutPanes();
             selecting = true;
@@ -334,6 +334,7 @@ namespace AstraPDF
         private void ShellDeactivated(object sender, EventArgs e)
         {
             ActiveDocument?.ClearPagePrefix();
+            foreach (var view in documents) view.CloseModeMenu();
             ActiveDocument?.CancelPan();
         }
 

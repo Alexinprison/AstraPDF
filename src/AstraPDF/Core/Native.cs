@@ -43,6 +43,17 @@ namespace AstraPDF.Core
         [DllImport(Dll)] internal static extern void FPDF_CloseDocument(IntPtr doc);
         [DllImport(Dll)] internal static extern IntPtr FPDF_CreateNewDocument();
         [DllImport(Dll)] internal static extern int FPDF_GetPageCount(IntPtr doc);
+        [DllImport(Dll)] internal static extern IntPtr FPDFBookmark_GetFirstChild(IntPtr doc, IntPtr parent);
+        [DllImport(Dll)] internal static extern IntPtr FPDFBookmark_GetNextSibling(IntPtr doc, IntPtr bookmark);
+        [DllImport(Dll)] internal static extern uint FPDFBookmark_GetTitle(IntPtr bookmark, [Out] byte[] buffer, uint length);
+        [DllImport(Dll)] internal static extern int FPDFBookmark_GetCount(IntPtr bookmark);
+        [DllImport(Dll)] internal static extern IntPtr FPDFBookmark_GetAction(IntPtr bookmark);
+        [DllImport(Dll)] internal static extern uint FPDFAction_GetType(IntPtr action);
+        [DllImport(Dll)] internal static extern IntPtr FPDFBookmark_GetDest(IntPtr doc, IntPtr bookmark);
+        [DllImport(Dll)] internal static extern int FPDFDest_GetDestPageIndex(IntPtr doc, IntPtr dest);
+        [DllImport(Dll)] internal static extern uint FPDFDest_GetView(IntPtr dest, out uint count, [Out] float[] parameters);
+        [DllImport(Dll)] internal static extern int FPDFDest_GetLocationInPage(IntPtr dest, out int hasX, out int hasY, out int hasZoom,
+            out float x, out float y, out float zoom);
         [DllImport(Dll)] internal static extern int FPDF_GetPageSizeByIndex(IntPtr doc, int index, out double width, out double height);
         [DllImport(Dll)] internal static extern IntPtr FPDF_LoadPage(IntPtr doc, int index);
         [DllImport(Dll)] internal static extern void FPDF_ClosePage(IntPtr page);

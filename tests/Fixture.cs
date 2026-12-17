@@ -31,6 +31,30 @@ namespace AstraPDF.Tests
             return Pack(objects);
         }
 
+        internal static byte[] Bookmarks()
+        {
+            const string page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources <<>> >>";
+            return Pack(new List<string> {
+                "<< /Type /Catalog /Pages 2 0 R /Outlines 8 0 R /Names << /Dests << /Names [(appendix) [7 0 R /FitH 520]] >> >> >>",
+                "<< /Type /Pages /Count 5 /Kids [3 0 R 4 0 R 5 0 R 6 0 R 7 0 R] >>",
+                page, page, page, page, page,
+                "<< /Type /Outlines /First 9 0 R /Last 13 0 R /Count 5 >>",
+                "<< /Title <FEFF7B2C4E8C7AE0> /Parent 8 0 R /First 10 0 R /Last 11 0 R /Count 2 /Next 12 0 R /Dest [4 0 R /Fit] >>",
+                "<< /Title (Details) /Parent 9 0 R /Next 11 0 R /Dest [6 0 R /XYZ 32 200 null] >>",
+                "<< /Title (Appendix) /Parent 9 0 R /Prev 10 0 R /A << /S /GoTo /D (appendix) >> >>",
+                "<< /Title (Remote) /Parent 8 0 R /Prev 9 0 R /Next 13 0 R /A << /S /GoToR /F (other.pdf) /D [0 /Fit] >> >>",
+                "<< /Title (Missing) /Parent 8 0 R /Prev 12 0 R /Dest (missing) >>"
+            });
+        }
+
+        internal static byte[] CircularBookmarks() => Pack(new List<string> {
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>",
+            "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources <<>> >>",
+            "<< /Type /Outlines /First 5 0 R /Last 5 0 R /Count 1 >>",
+            "<< /Title (Cycle) /First 5 0 R /Next 5 0 R /Parent 4 0 R /Dest [3 0 R /Fit] >>"
+        });
+
         internal static byte[] Form()
         {
             var stream = "1 0 0 rg 0 0 90 50 re f";

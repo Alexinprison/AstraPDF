@@ -39,6 +39,9 @@ namespace AstraPDF
             Lang.Add("Delete pages", "删除页");
             Lang.Add("Delete the selected thumbnails", "删除缩略图选中的页面");
             Lang.Add("Pages", "页面");
+            Lang.Add("Bookmarks", "书签");
+            Lang.Add("Document bookmarks", "文档书签");
+            Lang.Add("This document has no bookmarks.", "此文档没有书签");
             Lang.Add("Comments", "本页批注");
             Lang.Add("Page thumbnails", "页面缩略图");
             Lang.Add("Edit", "编辑");

@@ -406,6 +406,84 @@ function Check-BackgroundSave([string]$fixture) {
     Close-App
     Write-Output 'Browsed, scrolled both ways, searched and edited during an active save. Confirmed both saved revisions and close during save.'
 }
+function Check-ModeMenus {
+    $top = (Element Id 'Scroller').Current.BoundingRectangle.Top
+    foreach ($id in 'ReadMode', 'EditMode', 'ReviewMode') {
+        if (!(Element Id $id).Current.HelpText) { throw "Missing hover instructions on $id" }
+    }
+    Select-Item (Element Id 'ReviewMode')
+    Wait-Until { !(Element Id 'NoteTool').Current.IsOffscreen } 'review choices'
+    Select-Item (Element Id 'NoteTool')
+    Wait-Until { (Element Id 'ReviewMode').Current.HelpText.Contains('便笺') } 'updated review instructions'
+    Select-Item (Element Id 'HighlightTool')
+    Select-Item (Element Id 'PagesMode')
+    Wait-Until { !(Element Id 'SplitCommand').Current.IsOffscreen } 'page options'
+    if ((Element Id 'Scroller').Current.BoundingRectangle.Top -ne $top) { throw 'Page options displaced the reader' }
+    Focus-On (Element Id 'PagesMode')
+    Keys '{ESC}'
+    Wait-Until { !(Element Id 'SplitCommand') -or (Element Id 'SplitCommand').Current.IsOffscreen } 'Escape to close options'
+    Keys '{DOWN}'
+    Wait-Until { (Element Id 'MergeCommand').Current.HasKeyboardFocus } 'keyboard access to page options'
+    Keys '{UP}'
+    Wait-Until { (Element Id 'DeleteCommand').Current.HasKeyboardFocus } 'keyboard navigation to the last option'
+    Keys '{ESC}'
+    Wait-Until { (Element Id 'PagesMode').Current.HasKeyboardFocus } 'focus after dismissing the menu'
+    Keys 'd3{ENTER}'
+    Page-Count 2
+    Keys 'u'
+    Page-Count 3
+    Focus-On (Element Id 'PagesMode')
+    Keys '{DOWN}{UP}'
+    Wait-Until { (Element Id 'DeleteCommand').Current.HasKeyboardFocus } 'reopening page options'
+    Keys '{ENTER}'
+    Page-Count 2
+    Keys 'u'
+    Page-Count 3
+    Select-Item (Element Id 'ReadMode')
+    Select-Item (Element Id 'ShowBookmarks')
+    Expect-Name 'NoBookmarks' '此文档没有书签'
+    Select-Item (Element Id 'ShowThumbs')
+}
+function Check-Bookmarks([string]$fixture) {
+    Launch $fixture
+    Page-Count 5
+    Expect-Name 'ShowBookmarks' 'Bookmarks'
+    Select-Item (Element Id 'ShowBookmarks')
+    $tree = Element Id 'BookmarkTree'
+    function Bookmark([string]$title) {
+        $item = [Windows.Automation.AndCondition]::new(
+            [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::TreeItem),
+            [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $title))
+        $tree.FindFirst('Descendants', $item)
+    }
+    Wait-Until { Bookmark '第二章' } 'Unicode outline'
+    Select-Item (Bookmark '第二章')
+    Page 2
+    Select-Item (Element Id 'TwoPageButton')
+    Select-Item (Bookmark 'Details')
+    Page 4
+    if (!(Layout-Selected 'TwoPageButton')) { throw 'Bookmark changed spread layout' }
+    Select-Item (Element Id 'ContinuousButton')
+    Select-Item (Bookmark 'Appendix')
+    Page 5
+    if (!(Layout-Selected 'ContinuousButton')) { throw 'Bookmark changed continuous layout' }
+    Select-Item (Bookmark 'Remote')
+    Expect-Name 'Status' 'This bookmark has no available page in this document.'
+    Page 5
+    Focus-On (Element Id 'Scroller')
+    Keys 'd1{ENTER}'
+    Page-Count 4
+    Select-Item (Bookmark 'Details')
+    Page 3
+    Focus-On (Element Id 'Scroller')
+    Keys 'u'
+    Page-Count 5
+    Focus-On (Bookmark 'Details')
+    Keys '{ENTER}'
+    Page 4
+    Close-App
+    Write-Output 'Verified hierarchical, named and unavailable bookmarks, page deletion and undo.'
+}
 function Check-Split([string]$action, [string]$cancel, [string]$folder) {
     Select-Item (Element Id 'PagesMode')
     Click Id 'SplitCommand'
@@ -429,6 +507,7 @@ try {
     Expect-Name 'Open' '打开'
     Expect-Name 'ReadMode' '阅读'
     Wait-Until { $window.Current.Name.Contains('打开 UI test.pdf') -and $window.Current.Name.Contains('AstraPDF') } 'document title and branding'
+    Check-ModeMenus
     Check-Split '拆分' '取消' '输出位置'
     Check-ContinuousReading
     Check-ReaderLayouts
@@ -500,7 +579,9 @@ try {
     Expect-Name 'Open' 'Open'
     Close-App
 
-    $navigationPdf = Join-Path (Split-Path -Parent (Resolve-Path -LiteralPath $ThreePageFixture).ProviderPath) 'navigation.pdf'
+    $fixtureDir = Split-Path -Parent (Resolve-Path -LiteralPath $ThreePageFixture).ProviderPath
+    Check-Bookmarks (Join-Path $fixtureDir 'bookmarks.pdf')
+    $navigationPdf = Join-Path $fixtureDir 'navigation.pdf'
     if (!(Test-Path -LiteralPath $navigationPdf)) { throw 'Generate navigation.pdf alongside original.pdf using the document tests.' }
     $navigationCopy = Join-Path $testDir 'navigation-test.pdf'
     Copy-Item -LiteralPath $navigationPdf -Destination $navigationCopy

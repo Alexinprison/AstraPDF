@@ -196,6 +196,7 @@ namespace AstraPDF
         private async void WindowKey(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.LeftShift || e.Key == Key.RightShift) return;
+            if (HandleMenuKey(e)) { e.Handled = true; return; }
             bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
             if ((Keyboard.Modifiers & (ModifierKeys.Alt | ModifierKeys.Windows)) != 0 || LanguagePicker.IsDropDownOpen)

@@ -1,4 +1,4 @@
-# AstraPDF 1.7 User Guide
+# AstraPDF 1.8 User Guide
 
 [中文使用说明](使用说明.md) · [Download the latest release](https://github.com/Alexinprison/AstraPDF/releases/latest)
 
@@ -11,6 +11,8 @@ AstraPDF runs on **Windows 10 or 11, x64**, with .NET Framework 4.8 or later. Yo
 3. Press `Ctrl+O` to select one or more PDFs, or drag files onto the app icon or the reading window.
 
 ## Reading and navigation
+
+Hover over **Read**, **Edit text** or **Review** for instructions. The **Read** tip follows the current layout. The tips and menus leave the document area at its full height.
 
 The four icons to the left of the zoom controls are **Single page**, **Two pages**, **Continuous** and **Full-screen reading**. Hover over an icon to see its name. Each tab keeps its own layout. The green button in the example below marks the two-page layout.
 
@@ -28,6 +30,14 @@ The four icons to the left of the zoom controls are **Single page**, **Two pages
 - Type a page number followed by `g` or `G` to jump to it. For page 12, press `1`, `2`, then `G`. Press `Esc` to cancel a pending command. Press `gg` for the first page or `Shift+G` for the last.
 - Press `Ctrl+F` to search, `Enter` or `F3` for the next match, and `Shift+F3` for the previous match. In the search and page-number fields, letters, digits and `Delete` edit the field.
 - In **Read**, drag over text with the arrow pointer and press `Ctrl+C` to copy. **Edit text** and **Highlight** use a text cursor. **Note** and **Ink** use a crosshair.
+
+### Jumping to a bookmark
+
+Click **Bookmarks**, the middle icon at the top of the left sidebar. Expand a chapter with the arrow and click a title to jump to its page. When the PDF specifies a location on the page, AstraPDF scrolls to it while keeping your layout and zoom. To return to a selected bookmark after scrolling away, click it again or press `Enter` with the bookmark focused.
+
+![The Bookmarks panel with Vector spaces expanded and Linear maps selected on page 11](docs/bookmarks-en.png)
+
+The number on the right follows the current page order. A dash (—) means there is no available page in this PDF. You can still expand a heading to reach its children. If you deleted the target page, undo the deletion with `u` to restore it. A PDF without embedded bookmarks shows an empty list with a message.
 
 ### Panning, zooming and full screen
 
@@ -61,11 +71,13 @@ Use **Fit longer text to the original width** to compress a longer replacement h
 
 ## Reviewing
 
-In **Review**, drag across text with **Highlight**, click a location with **Note** to enter a comment, or draw on the page with **Ink**.
+Click **Review** to choose a tool. Drag across text with **Highlight**, click a location with **Note** to enter a comment, or draw on the page with **Ink**. Click **Review** again to switch tools. A check mark shows the active tool.
 
 Use the **Comments** sidebar to locate, view, edit or remove a comment on the current page. Pressing `Delete` in this list removes the selected comment. Saving writes highlights, notes and ink as standard PDF annotations.
 
 ## Organizing pages
+
+Hover over **Organize pages** to see the actions without changing mode. Click the tab to switch to thumbnails and drag pages, or pick an action from the menu. With **Review** or **Organize pages** focused, press `↓` to open the menu, `↑` or `↓` to move, `Enter` to choose, and `Esc` to close.
 
 Use these commands in the document or thumbnail list. Addresses refer to the current page numbering. At least one page must remain.
 

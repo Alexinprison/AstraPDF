@@ -51,6 +51,7 @@ namespace AstraPDF
         internal void SetImmersive(bool enabled)
         {
             if (immersive == enabled) return;
+            CloseModeMenu();
             CancelPan();
             if (Overlay.IsMouseCaptured) Overlay.ReleaseMouseCapture();
             ClearPagePrefix();
