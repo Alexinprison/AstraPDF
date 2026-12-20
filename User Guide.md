@@ -1,4 +1,4 @@
-# AstraPDF 1.8 User Guide
+# AstraPDF 1.8.1 User Guide
 
 [中文使用说明](使用说明.md) · [Download the latest release](https://github.com/Alexinprison/AstraPDF/releases/latest)
 
@@ -30,6 +30,14 @@ The four icons to the left of the zoom controls are **Single page**, **Two pages
 - Type a page number followed by `g` or `G` to jump to it. For page 12, press `1`, `2`, then `G`. Press `Esc` to cancel a pending command. Press `gg` for the first page or `Shift+G` for the last.
 - Press `Ctrl+F` to search, `Enter` or `F3` for the next match, and `Shift+F3` for the previous match. In the search and page-number fields, letters, digits and `Delete` edit the field.
 - In **Read**, drag over text with the arrow pointer and press `Ctrl+C` to copy. **Edit text** and **Highlight** use a text cursor. **Note** and **Ink** use a crosshair.
+
+### Following links and returning to your place
+
+In **Read**, move the pointer over a linked heading, footnote or cross-reference. A hand appears and the bottom bar previews the page number or web address. Click once to follow the link. Drag to select text. Links work on either page of a spread, in continuous reading and in full screen. In full screen, drag to pan.
+
+Internal links and bookmarks take you to the specified place on the page and keep your current zoom. Press `Alt+←` to go back or `Alt+→` to go forward. The back and forward buttons on your mouse work too. Each tab keeps its own history.
+
+For HTTP and HTTPS links, including web addresses recognized in the text, AstraPDF shows the address and asks before opening your browser. Links cannot launch programs, run scripts or open other files.
 
 ### Jumping to a bookmark
 

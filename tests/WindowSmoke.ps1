@@ -411,6 +411,7 @@ function Check-ModeMenus {
     foreach ($id in 'ReadMode', 'EditMode', 'ReviewMode') {
         if (!(Element Id $id).Current.HelpText) { throw "Missing hover instructions on $id" }
     }
+    if (!(Element Id 'ReadMode').Current.HelpText.Contains('Alt+←')) { throw 'Missing link navigation instructions' }
     Select-Item (Element Id 'ReviewMode')
     Wait-Until { !(Element Id 'NoteTool').Current.IsOffscreen } 'review choices'
     Select-Item (Element Id 'NoteTool')
@@ -466,6 +467,11 @@ function Check-Bookmarks([string]$fixture) {
     Select-Item (Element Id 'ContinuousButton')
     Select-Item (Bookmark 'Appendix')
     Page 5
+    Focus-On (Element Id 'Scroller')
+    Keys '%{LEFT}'
+    Page 4
+    Keys '%{RIGHT}'
+    Page 5
     if (!(Layout-Selected 'ContinuousButton')) { throw 'Bookmark changed continuous layout' }
     Select-Item (Bookmark 'Remote')
     Expect-Name 'Status' 'This bookmark has no available page in this document.'
@@ -482,7 +488,7 @@ function Check-Bookmarks([string]$fixture) {
     Keys '{ENTER}'
     Page 4
     Close-App
-    Write-Output 'Verified hierarchical, named and unavailable bookmarks, page deletion and undo.'
+    Write-Output 'Verified hierarchical, named and unavailable bookmarks, navigation history, page deletion and undo.'
 }
 function Check-Split([string]$action, [string]$cancel, [string]$folder) {
     Select-Item (Element Id 'PagesMode')

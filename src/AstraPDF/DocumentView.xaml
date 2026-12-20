@@ -300,7 +300,7 @@
                     <ScrollViewer x:Name="Scroller" Grid.Column="1" Background="#E5E9E6" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                                   SizeChanged="ViewerSizeChanged" ScrollChanged="ReadingScrolled" PreviewMouseWheel="ViewerWheel"
                                   PreviewMouseDown="ViewerMouseDown" PreviewMouseMove="ViewerMouseMove" PreviewMouseUp="ViewerMouseUp"
-                                  LostMouseCapture="ViewerCaptureLost" Focusable="True" FocusVisualStyle="{x:Null}" PanningMode="Both">
+                                  MouseLeave="ViewerMouseLeave" LostMouseCapture="ViewerCaptureLost" Focusable="True" FocusVisualStyle="{x:Null}" PanningMode="Both">
                       <Grid x:Name="ViewerHost">
                        <Canvas x:Name="ReadingStrip" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Border x:Name="PageFrame" Panel.ZIndex="1" BorderBrush="{StaticResource PageEdge}" BorderThickness="1" Background="White">
@@ -325,7 +325,10 @@
                         </StackPanel>
                         <DockPanel Grid.Column="1">
                             <Button x:Name="OutputFolderButton" DockPanel.Dock="Right" Visibility="Collapsed" Content="打开输出文件夹" Click="OpenOutputFolder"/>
-                            <TextBlock x:Name="Status" Margin="10,0" Foreground="{StaticResource Quiet}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                            <Grid Margin="10,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="Status" Foreground="{StaticResource Quiet}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                                <TextBlock x:Name="LinkHint" Visibility="Collapsed" Foreground="{StaticResource Accent}" Background="White" TextTrimming="CharacterEllipsis"/>
+                            </Grid>
                         </DockPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <RadioButton x:Name="SinglePageButton" Style="{StaticResource LayoutButton}" Checked="LayoutChanged"

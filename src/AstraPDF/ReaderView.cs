@@ -275,9 +275,12 @@ namespace AstraPDF
                 }
                 else
                 {
-                    anchor = page.CharacterAt(pdf, 4);
-                    selection = anchor >= 0 ? new TextRange(anchor, 1) : default;
-                    if (anchor < 0)
+                    if (ReadMode.IsChecked == true) BeginLink(e);
+                    // A link annotation also works on a page with an unreadable text layer.
+                    try { anchor = page.CharacterAt(pdf, 4); }
+                    catch (InvalidOperationException) when (pressedLink != null) { anchor = -1; }
+                    selection = anchor >= 0 && pressedLink == null ? new TextRange(anchor, 1) : default;
+                    if (anchor < 0 && pressedLink == null)
                     {
                         Status.Text = T("There is no selectable text here.", "此处没有可选择的文字。");
                         DrawOverlays();
@@ -291,7 +294,7 @@ namespace AstraPDF
         }
         private void PageMove(object sender, MouseEventArgs e)
         {
-            if (!Overlay.IsMouseCaptured || page == null) return;
+            if (!Overlay.IsMouseCaptured || page == null || StillClickingLink(e)) return;
             Point view = e.GetPosition(Overlay), pdf = ToPdf(view);
             if (ink != null)
             {
@@ -310,6 +313,14 @@ namespace AstraPDF
         private void PageUp(object sender, MouseButtonEventArgs e)
         {
             if (!Overlay.IsMouseCaptured || page == null) return;
+            var link = FinishLink(e);
+            if (link != null)
+            {
+                e.Handled = true;
+                Overlay.ReleaseMouseCapture();
+                FollowLink(link);
+                return;
+            }
             var stroke = ink;
             int start = anchor;
             if (start >= 0)
@@ -329,6 +340,7 @@ namespace AstraPDF
         }
         private void CaptureLost(object sender, MouseEventArgs e)
         {
+            pressedLink = null;
             anchor = -1; ink = null; inkPreview = null; DrawOverlays();
         }
         private void ChangePage(string label, Action<PdfPage> edit)

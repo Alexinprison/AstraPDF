@@ -196,9 +196,19 @@ namespace AstraPDF
         private async void WindowKey(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.LeftShift || e.Key == Key.RightShift) return;
+            ShowLinkHint(null);
             if (HandleMenuKey(e)) { e.Handled = true; return; }
             bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (Keyboard.Modifiers == ModifierKeys.Alt && (key == Key.Left || key == Key.Right) &&
+                session != null && !LanguagePicker.IsDropDownOpen && !(Keyboard.FocusedElement is TextBoxBase))
+            {
+                ClearPagePrefix();
+                e.Handled = true;
+                NavigateHistory(key == Key.Left);
+                return;
+            }
             if ((Keyboard.Modifiers & (ModifierKeys.Alt | ModifierKeys.Windows)) != 0 || LanguagePicker.IsDropDownOpen)
             { ClearPagePrefix(); return; }
             if (ctrl) ClearPagePrefix();

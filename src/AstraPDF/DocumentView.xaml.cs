@@ -342,6 +342,7 @@ namespace AstraPDF
 
         private void RefreshDocument(bool keepViewport = false)
         {
+            ShowLinkHint(null);
             UpdateCommands();
             searchGeneration++;
             var document = session.Document;
@@ -349,6 +350,8 @@ namespace AstraPDF
             {
                 thumbnailDocument = document;
                 thumbnailCache.Clear();
+                back.Clear();
+                forward.Clear();
             }
             syncing = true;
             try
@@ -369,6 +372,8 @@ namespace AstraPDF
 
         private void ReleasePage()
         {
+            ShowLinkHint(null);
+            pressedLink = null;
             searchGeneration++;
             if (Overlay.IsMouseCaptured) Overlay.ReleaseMouseCapture();
             page?.Dispose();
@@ -401,6 +406,7 @@ namespace AstraPDF
 
         private void UpdateModes()
         {
+            ShowLinkHint(null);
             bool review = ReviewMode.IsChecked == true;
             UpdateModeTips();
             Overlay.Cursor = ReadingStrip.Cursor = immersive || (!review && EditMode.IsChecked != true) ? Cursors.Arrow :

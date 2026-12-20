@@ -49,6 +49,19 @@ namespace AstraPDF.Core
         [DllImport(Dll)] internal static extern int FPDFBookmark_GetCount(IntPtr bookmark);
         [DllImport(Dll)] internal static extern IntPtr FPDFBookmark_GetAction(IntPtr bookmark);
         [DllImport(Dll)] internal static extern uint FPDFAction_GetType(IntPtr action);
+        [DllImport(Dll)] internal static extern uint FPDFAction_GetURIPath(IntPtr doc, IntPtr action, [Out] byte[] buffer, uint length);
+        [DllImport(Dll)] internal static extern IntPtr FPDFAnnot_GetLink(IntPtr annot);
+        [DllImport(Dll)] internal static extern IntPtr FPDFLink_GetDest(IntPtr doc, IntPtr link);
+        [DllImport(Dll)] internal static extern IntPtr FPDFLink_GetAction(IntPtr link);
+        [DllImport(Dll)] internal static extern int FPDFLink_CountQuadPoints(IntPtr link);
+        [DllImport(Dll)] internal static extern int FPDFLink_GetQuadPoints(IntPtr link, int index, out PdfQuad quad);
+        [DllImport(Dll)] internal static extern IntPtr FPDFLink_LoadWebLinks(IntPtr text);
+        [DllImport(Dll)] internal static extern void FPDFLink_CloseWebLinks(IntPtr links);
+        [DllImport(Dll)] internal static extern int FPDFLink_CountWebLinks(IntPtr links);
+        [DllImport(Dll)] internal static extern int FPDFLink_GetURL(IntPtr links, int index, [Out] byte[] buffer, int length);
+        [DllImport(Dll)] internal static extern int FPDFLink_CountRects(IntPtr links, int index);
+        [DllImport(Dll)] internal static extern int FPDFLink_GetRect(IntPtr links, int index, int rect, out double left, out double top,
+            out double right, out double bottom);
         [DllImport(Dll)] internal static extern IntPtr FPDFBookmark_GetDest(IntPtr doc, IntPtr bookmark);
         [DllImport(Dll)] internal static extern int FPDFDest_GetDestPageIndex(IntPtr doc, IntPtr dest);
         [DllImport(Dll)] internal static extern uint FPDFDest_GetView(IntPtr dest, out uint count, [Out] float[] parameters);

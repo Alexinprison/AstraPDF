@@ -4,9 +4,11 @@ Windows x64 离线 PDF 查看器和编辑器，采用 C#、WPF、.NET Framework 
 
 **[下载 Windows x64 便携版](https://github.com/Alexinprison/AstraPDF/releases/latest)** · [中文使用说明](使用说明.md) · [English user guide](User%20Guide.md)
 
-在 Releases 的 Assets 中下载 `AstraPDF-1.8-win-x64.zip`，完整解压后运行 `AstraPDF.exe`。支持 Windows 10 / 11，需要 .NET Framework 4.8 或更高版本。
+在 Releases 的 Assets 中下载 `AstraPDF-1.8.1-win-x64.zip`，完整解压后运行 `AstraPDF.exe`。支持 Windows 10 / 11，需要 .NET Framework 4.8 或更高版本。
 
 可替换页面原有中英文文字，添加高亮、便笺与笔迹，合并、拆分、删除、移动或旋转页面。首次启动使用英文，顶部可切换为简体中文。
+
+**点击文档内的链接**。在阅读或全屏模式下，单击带链接的目录、脚注或交叉引用即可跳到目标位置。按 `Alt+←` 返回原处，按 `Alt+→` 前进，也可使用鼠标侧键。打开网页前会显示网址并请求确认。
 
 **按书签跳转**。单击左侧栏顶部的书签图标，展开章节并选择标题，即可跳到 PDF 内嵌书签指定的位置。右侧显示当前页码，“—”表示该项没有可跳转的本地页面。
 
@@ -46,7 +48,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\WindowSmoke.ps1 -App
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\TabSmoke.ps1 -App .\src\AstraPDF\bin\Release\net48\AstraPDF.exe -FixtureDir $testDir
 ```
 
-文档测试创建独立的 PDF 样本，验证文字替换、透明渐变和相邻文字的渲染、批注、页面操作、书签定位、撤销、保存重开和失败回滚。窗口测试在 Windows 桌面操作实际应用，检查书签跳转、工具菜单、单页、双页、连续阅读、全屏切换、小幅横向滚动、页操作快捷键、后台保存，以及同一主窗口内的标签切换、并排阅读和关闭确认。
+文档测试创建独立的 PDF 样本，验证文字替换、透明渐变和相邻文字的渲染、批注、页面操作、书签和链接定位、网页地址识别、撤销、保存重开和失败回滚。窗口测试在 Windows 桌面操作实际应用，检查书签跳转、工具菜单、单页、双页、连续阅读、全屏切换、小幅横向滚动、页操作快捷键、后台保存，以及同一主窗口内的标签切换、并排阅读和关闭确认。
 
 如有用于复现问题的 546 页《PKU离散数学基础slides.pdf》，可运行专门的课件回归测试。它从原件读取数据，将编辑副本写到临时目录，再逐像素对比。
 

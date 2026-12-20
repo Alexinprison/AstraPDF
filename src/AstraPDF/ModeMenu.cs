@@ -168,6 +168,8 @@ namespace AstraPDF
                         "单击左页或右页选中它 · J/K 翻动双页\nL 连续阅读 · 页码加 G 跳转")
                     : T("J/K to turn pages · L to read continuously\nNumber + G to jump · dd to delete · u to undo",
                         "J/K 翻页 · L 连续阅读\n页码加 G 跳转 · dd 删页 · u 撤销");
+            ReadMode.ToolTip += T("\nClick a link to jump · Alt+← back · Alt+→ forward",
+                "\n单击链接跳转 · Alt+← 后退 · Alt+→ 前进");
             EditMode.ToolTip = T("Click existing text on the page to edit it.", "单击页面上的原有文字进行修改。");
             string tool = NoteTool.IsChecked == true ? T("Note · Click the page to place a note.", "便笺 · 单击页面放置便笺。")
                 : InkTool.IsChecked == true ? T("Ink · Click and drag to draw on the page.", "手写 · 按住鼠标在页面上书写。")

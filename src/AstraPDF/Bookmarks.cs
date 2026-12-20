@@ -1,4 +1,3 @@
-using System;
 using System.Windows;
 using System.Windows.Input;
 using AstraPDF.Core;
@@ -49,39 +48,7 @@ namespace AstraPDF
         private void JumpToBookmark(PdfBookmark item)
         {
             if (item == null || bookmarkDocument != session?.Document || !BookmarkTree.IsVisible) return;
-            if (!item.PageNumber.HasValue)
-            {
-                Status.Text = T("This bookmark has no available page in this document.", "此书签在当前文档中没有可跳转的页面。");
-                return;
-            }
-            Guard(() =>
-            {
-                int index = item.PageNumber.Value - 1;
-                if (session.PageIndex != index || !InLayout(index)) ShowPage(index);
-                else
-                {
-                    Status.Text = "";
-                    GoToReadingPage();
-                }
-                if (!InLayout(index) || (!item.Left.HasValue && !item.Top.HasValue)) return;
-
-                // Convert through PDFium so crop boxes and page rotations use the same
-                // coordinates as text selection. Keep the reader's zoom and layout.
-                Point start = page.FromView(new Point(0, 0));
-                Point position = page.ToView(item.Left ?? start.X, item.Top ?? start.Y);
-                Rect bounds = BoundsOf(index);
-                positioningReading = true;
-                try
-                {
-                    double left = bounds.Left + Math.Min(1, Math.Max(0, position.X)) * bounds.Width;
-                    double top = bounds.Top + Math.Min(1, Math.Max(0, position.Y)) * bounds.Height;
-                    Scroller.ScrollToHorizontalOffset(left - ReadingMargin);
-                    Scroller.ScrollToVerticalOffset(top - ReadingMargin);
-                    Scroller.UpdateLayout();
-                    UpdateReadingTiles();
-                }
-                finally { positioningReading = false; }
-            });
+            JumpToDestination(item.Destination, T("This bookmark has no available page in this document.", "此书签在当前文档中没有可跳转的页面。"));
         }
     }
 }

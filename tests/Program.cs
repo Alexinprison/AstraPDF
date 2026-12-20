@@ -46,6 +46,7 @@ namespace AstraPDF.Tests
                 SlideGraphics.TestSharedGraphics(root);
                 TestDocument(root);
                 TestBookmarks(root);
+                TestLinks(root);
                 TestDeleteHistory(root);
                 TestSourceChangeDetection(root);
                 TestBackgroundSave(root);
@@ -298,9 +299,9 @@ namespace AstraPDF.Tests
                 var chapter = entries[0];
                 Check(entries.Count == 3 && chapter.Title == "第二章" && chapter.PageNumber == 2 && chapter.Expanded, "Unicode bookmark and initial expansion");
                 var detail = chapter.Children[0];
-                Check(detail.Title == "Details" && detail.PageNumber == 4 && detail.Left == 32 && detail.Top == 200, "nested XYZ destination");
+                Check(detail.Title == "Details" && detail.PageNumber == 4 && detail.Destination.Left == 32 && detail.Destination.Top == 200, "nested XYZ destination");
                 var appendix = chapter.Children[1];
-                Check(appendix.PageNumber == 5 && appendix.Top == 520 && appendix.Left == null, "named GoTo action with FitH position");
+                Check(appendix.PageNumber == 5 && appendix.Destination.Top == 520 && appendix.Destination.Left == null, "named GoTo action with FitH position");
                 Check(entries[1].PageNumber == null && entries[2].PageNumber == null, "remote and missing targets never select a local page");
 
                 session.DeletePages(new[] { 0, 3 }, 0);
@@ -319,6 +320,68 @@ namespace AstraPDF.Tests
                 session.Change("移动页面", 0, f => f.MovePages(new[] { 3 }, 0));
                 Check(PdfBookmark.Read(session.Document)[0].Children[0].PageNumber == 1, "moved page keeps its bookmark");
             }
+        }
+
+        private static void TestLinks(string root)
+        {
+            string path = Path.Combine(root, "links.pdf");
+            byte[] bytes = Fixture.Links();
+            File.WriteAllBytes(path, bytes);
+            using (var session = new DocumentSession(path, bytes, null))
+            {
+                PdfDestination answer;
+                using (var first = session.Document.OpenPage(0))
+                {
+                    var links = first.ReadLinks();
+                    PdfLink At(double x, double y) => links.FirstOrDefault(l => l.Bounds.Contains(first.ToView(x, y)));
+                    answer = At(54, 252).Destination;
+                    Check(answer.VisibleNumber(null) == 3 && answer.Left == 42 && answer.Top == 112, "named GoTo action with page coordinates");
+                    Check(At(250, 257).Destination.VisibleNumber(null) == 2, "direct page link");
+                    Check(At(90, 202).Address.AbsoluteUri == "https://example.org/manual?chapter=2#pages", "web link retains query and fragment");
+                    Check(At(69, 45).Address.AbsoluteUri == "https://example.org/guide", "printed URL detection");
+                    Check(At(145, 45).Destination?.VisibleNumber(null) == 3 && At(145, 45).Address == null,
+                        "explicit named destination takes priority over the printed URL");
+                    Check(At(205, 202).Unsupported && At(240, 202).Unsupported && At(280, 202).Unsupported, "launch, file and remote actions are blocked");
+                    Check(At(240, 115).Unsupported, "JavaScript action is blocked");
+                    var rectangle = At(285, 115).Destination;
+                    Check(rectangle.Left == 21 && rectangle.Top == 218 && At(330, 115).Destination.Left == 25, "FitR and FitV link coordinates");
+                    Check(At(320, 202).Destination == null && At(320, 202).Address == null, "unresolved named link has no destination");
+                    Check(At(360, 202) == null, "hidden link does not participate in hit testing");
+                    Check(At(60, 150) != null && At(60, 110) != null && At(60, 130) == null && At(180, 110) == null,
+                        "only the linked lines of a multiline annotation are clickable");
+                }
+                using (var second = session.Document.OpenPage(1))
+                {
+                    var link = second.ReadLinks().Single();
+                    Check(link.Bounds.Contains(new Point(0.12, 0.16)) && link.Destination.Top == 280, "rotated and cropped link hit area");
+                }
+                using (var third = session.Document.OpenPage(2))
+                {
+                    var target = third.ReadLinks().Single().Destination;
+                    Check(target.VisibleNumber(null) == 3 && target.Left == null && target.Top == 510, "same-page anchor");
+                }
+                session.DeletePages(new[] { 1 }, 0);
+                Check(answer.VisibleNumber(session.Document.VisiblePages) == 2, "link page number follows deferred deletion");
+                using (var saved = new PdfFile(session.Document.Serialize(), null))
+                using (var first = saved.OpenPage(0))
+                {
+                    var links = first.ReadLinks();
+                    Check(links.Single(l => l.Bounds.Contains(first.ToView(54, 252))).Destination.VisibleNumber(null) == 2 &&
+                        links.Single(l => l.Bounds.Contains(first.ToView(250, 257))).Destination == null, "saved link destinations after deletion");
+                }
+                session.DeletePages(new[] { 1 }, 0);
+                Check(answer.VisibleNumber(session.Document.VisiblePages) == null, "deleted target does not select a neighbor");
+                session.Undo();
+                session.Undo();
+                Check(answer.VisibleNumber(session.Document.VisiblePages) == 3, "undo restores link");
+                session.Change("移动页面", 0, f => f.MovePages(new[] { 2 }, 0));
+                using (var first = session.Document.OpenPage(1))
+                    Check(first.ReadLinks().Single(l => l.Bounds.Contains(first.ToView(54, 252))).Destination.VisibleNumber(null) == 1,
+                        "link follows reordered page");
+            }
+            Check(PdfLink.WebAddress("http://example.org") != null && PdfLink.WebAddress("javascript:void(0)") == null &&
+                PdfLink.WebAddress("https://user@example.org") == null && PdfLink.WebAddress("https://example.org\0bad") == null &&
+                PdfLink.WebAddress(@"\\server\share") == null, "web address allowlist");
         }
 
         private static void TestDeleteHistory(string root)

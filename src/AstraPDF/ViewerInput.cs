@@ -103,6 +103,12 @@ namespace AstraPDF
 
         private void ViewerMouseDown(object sender, MouseButtonEventArgs e)
         {
+            if (page != null && (e.ChangedButton == MouseButton.XButton1 || e.ChangedButton == MouseButton.XButton2))
+            {
+                e.Handled = true;
+                NavigateHistory(e.ChangedButton == MouseButton.XButton1);
+                return;
+            }
             if (page == null || (e.ChangedButton != MouseButton.Right && e.ChangedButton != MouseButton.Left)) return;
             for (Visual part = e.OriginalSource as Visual; part != null && part != Scroller; part = VisualTreeHelper.GetParent(part) as Visual)
                 if (part is ScrollBar) return;
@@ -112,6 +118,8 @@ namespace AstraPDF
             {
                 e.Handled = true;
                 if (panButton.HasValue || Overlay.IsMouseCaptured || !Scroller.CaptureMouse()) return;
+                ShowLinkHint(null);
+                if (e.ChangedButton == MouseButton.Left) BeginLink(e);
                 panButton = e.ChangedButton;
                 panStart = e.GetPosition(Scroller);
                 panOffset = new Vector(Scroller.HorizontalOffset, Scroller.VerticalOffset);
@@ -136,12 +144,19 @@ namespace AstraPDF
 
         private void ViewerMouseMove(object sender, MouseEventArgs e)
         {
-            if (!panButton.HasValue) return;
+            if (!panButton.HasValue)
+            {
+                if (!Overlay.IsMouseCaptured && e.LeftButton == MouseButtonState.Released)
+                    ShowLinkHint(e.OriginalSource is Visual source && ReadingStrip.IsAncestorOf(source) ? LinkAt(e) : null);
+                return;
+            }
             e.Handled = true;
             var held = panButton == MouseButton.Right ? e.RightButton : e.LeftButton;
             if (held == MouseButtonState.Released) { CancelPan(); return; }
-            PanTo(e.GetPosition(Scroller));
+            if (!StillClickingLink(e)) PanTo(e.GetPosition(Scroller));
         }
+
+        private void ViewerMouseLeave(object sender, MouseEventArgs e) => ShowLinkHint(null);
 
         private void PanTo(Point position)
         {
@@ -154,8 +169,10 @@ namespace AstraPDF
         {
             if (e.ChangedButton != panButton) return;
             e.Handled = true;
-            PanTo(e.GetPosition(Scroller));
+            var link = FinishLink(e);
+            if (link == null) PanTo(e.GetPosition(Scroller));
             CancelPan();
+            if (link != null) FollowLink(link);
         }
 
         private void ViewerCaptureLost(object sender, MouseEventArgs e)
@@ -165,6 +182,7 @@ namespace AstraPDF
 
         internal void CancelPan()
         {
+            pressedLink = null;
             if (!panButton.HasValue) return;
             panButton = null;
             Scroller.ForceCursor = false;

@@ -140,6 +140,7 @@ namespace AstraPDF
 
         private void RebuildReadingLayout(bool preservePosition = true, Point? pointer = null)
         {
+            ShowLinkHint(null);
             int anchorIndex = session.PageIndex;
             Point? relative = null;
             if (preservePosition && InLayout(activeReadingIndex))
@@ -164,6 +165,7 @@ namespace AstraPDF
             {
                 foreach (var tile in readingTiles.Values) ReadingStrip.Children.Remove(tile);
                 readingTiles.Clear();
+                pageLinks.Clear();
                 if (readingDocument != file) pageSizes.Clear();
                 readingDocument = file;
                 readingDpi = dpi;
@@ -234,6 +236,7 @@ namespace AstraPDF
 
         private void ReadingScrolled(object sender, ScrollChangedEventArgs e)
         {
+            if (e.HorizontalChange != 0 || e.VerticalChange != 0) ShowLinkHint(null);
             if (!continuousReading || positioningReading || readingBounds == null || page == null || e.VerticalChange == 0) return;
             Guard(() =>
             {
@@ -281,6 +284,7 @@ namespace AstraPDF
             {
                 ReadingStrip.Children.Remove(readingTiles[physical]);
                 readingTiles.Remove(physical);
+                pageLinks.Remove(physical);
             }
             for (int i = first; i <= last; i++) ShowReadingTile(i);
             if (current < first || current > last) ShowReadingTile(current);

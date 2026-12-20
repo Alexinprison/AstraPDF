@@ -55,6 +55,39 @@ namespace AstraPDF.Tests
             "<< /Title (Cycle) /First 5 0 R /Next 5 0 R /Parent 4 0 R /Dest [3 0 R /Fit] >>"
         });
 
+        internal static byte[] Links()
+        {
+            string link = "<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect ";
+            string contents = "BT /F1 16 Tf 40 250 Td (Go to answer) Tj 196 0 Td (Next page) Tj ET\n" +
+                "BT /F1 14 Tf 40 200 Td (Open website) Tj ET\n" +
+                "BT /F1 13 Tf 40 40 Td (https://example.org/guide) Tj ET\n";
+            return Pack(new List<string> {
+                "<< /Type /Catalog /Pages 2 0 R /Names << /Dests << /Names [(answer) [6 0 R /XYZ 42 112 null]] >> >> >>",
+                "<< /Type /Pages /Count 3 /Kids [4 0 R 5 0 R 6 0 R] >>",
+                "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 320] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R " +
+                    "/Annots [8 0 R 9 0 R 10 0 R 11 0 R 12 0 R 13 0 R 14 0 R 15 0 R 16 0 R 19 0 R 20 0 R 21 0 R 22 0 R] >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 320] /Rotate 90 /CropBox [10 10 390 310] /Annots [17 0 R] >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 640] /Annots [18 0 R] >>",
+                $"<< /Length {contents.Length} >>\nstream\n{contents}endstream",
+                link + "[38 243 158 268] /A << /S /GoTo /D (answer) >> >>",
+                link + "[232 243 332 268] /Dest [5 0 R /Fit] >>",
+                link + "[38 194 160 220] /A << /S /URI /URI (https://example.org/manual?chapter=2#pages) >> >>",
+                link + "[190 194 220 220] /A << /S /Launch /F (test.txt) >> >>",
+                link + "[230 194 260 220] /A << /S /URI /URI (file:///test.txt) >> >>",
+                link + "[270 194 300 220] /A << /S /GoToR /F (other.pdf) /D [0 /Fit] >> >>",
+                link + "[310 194 340 220] /Dest (missing) >>",
+                link + "[350 194 380 220] /F 2 /Dest [5 0 R /Fit] >>",
+                link + "[40 100 200 170] /QuadPoints [40 160 180 160 40 140 180 140 40 120 120 120 40 100 120 100] /Dest [5 0 R /Fit] >>",
+                link + "[30 32 110 60] /Dest [4 0 R /FitH 280] >>",
+                link + "[50 40 220 85] /Dest [6 0 R /XYZ null 510 null] >>",
+                link + "[135 36 155 55] /Dest (answer) >>",
+                link + "[225 100 255 130] /A << /S /JavaScript /JS () >> >>",
+                link + "[270 100 300 130] /Dest [5 0 R /FitR 21 45 240 218] >>",
+                link + "[315 100 345 130] /Dest [6 0 R /FitV 25] >>"
+            });
+        }
+
         internal static byte[] Form()
         {
             var stream = "1 0 0 rg 0 0 90 50 re f";

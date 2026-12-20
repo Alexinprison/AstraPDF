@@ -14,9 +14,7 @@ namespace AstraPDF.Core
         public bool Expanded { get; set; }
         public int? PageNumber { get; private set; }
         public event PropertyChangedEventHandler PropertyChanged;
-        internal double? Left { get; private set; }
-        internal double? Top { get; private set; }
-        private int physicalIndex = -1;
+        internal PdfDestination Destination { get; private set; }
 
         internal static List<PdfBookmark> Read(PdfFile file)
         {
@@ -61,40 +59,15 @@ namespace AstraPDF.Core
         {
             // GetDest resolves named destinations as well as local GoTo actions. A remote
             // GoTo can contain a page number too, but it belongs to a different document.
-            const uint localGoTo = 1;
             IntPtr action = FPDFBookmark_GetAction(node);
-            if (action != IntPtr.Zero && FPDFAction_GetType(action) != localGoTo) return;
-            IntPtr dest = FPDFBookmark_GetDest(file.Handle, node);
-            if (dest == IntPtr.Zero) return;
-            int index = FPDFDest_GetDestPageIndex(file.Handle, dest);
-            if (index < 0 || index >= pageCount) return;
-            physicalIndex = index;
-            PageNumber = VisibleNumber(file.VisiblePages);
-
-            if (FPDFDest_GetLocationInPage(dest, out int hasX, out int hasY, out _, out float x, out float y, out _) != 0)
-            {
-                if (hasX != 0) Left = x;
-                if (hasY != 0) Top = y;
-                return;
-            }
-            var values = new float[4];
-            uint view = FPDFDest_GetView(dest, out uint count, values);
-            if ((view == 3 || view == 7) && count >= 1) Top = values[0]; // FitH / FitBH
-            if ((view == 4 || view == 8) && count >= 1) Left = values[0]; // FitV / FitBV
-            if (view == 5 && count == 4) { Left = values[0]; Top = values[3]; } // FitR
-        }
-
-        // A deferred deletion changes only the sorted list of visible physical pages.
-        private int? VisibleNumber(int[] visible)
-        {
-            if (physicalIndex < 0) return null;
-            int index = visible == null ? physicalIndex : Array.BinarySearch(visible, physicalIndex);
-            return index < 0 ? (int?)null : index + 1;
+            if (action != IntPtr.Zero && FPDFAction_GetType(action) != PdfDestination.GoTo) return;
+            Destination = PdfDestination.Read(file.Handle, FPDFBookmark_GetDest(file.Handle, node), pageCount);
+            PageNumber = Destination?.VisibleNumber(file.VisiblePages);
         }
 
         internal void UpdatePageNumbers(int[] visible)
         {
-            int? number = VisibleNumber(visible);
+            int? number = Destination?.VisibleNumber(visible);
             if (number != PageNumber)
             {
                 PageNumber = number;
