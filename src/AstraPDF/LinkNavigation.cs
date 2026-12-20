@@ -104,7 +104,7 @@ namespace AstraPDF
 
         private struct ReadingPosition
         {
-            internal int PhysicalPage;
+            internal int PageId;
             internal Point Offset;
         }
 
@@ -113,10 +113,12 @@ namespace AstraPDF
 
         private ReadingPosition CurrentPosition()
         {
+            int id = session.PageId(session.PageIndex);
+            if (!InLayout(session.PageIndex)) return new ReadingPosition { PageId = id };
             Rect bounds = BoundsOf(session.PageIndex);
             return new ReadingPosition
             {
-                PhysicalPage = displayedPhysicalPage,
+                PageId = id,
                 Offset = new Point((Scroller.HorizontalOffset - StripInset - bounds.Left) / bounds.Width,
                                    (Scroller.VerticalOffset - StripTopInset - bounds.Top) / bounds.Height)
             };
@@ -126,14 +128,28 @@ namespace AstraPDF
         {
             int? number = target?.VisibleNumber(session.Document.VisiblePages);
             if (!number.HasValue) { Status.Text = unavailable; return; }
+            JumpToLocation(number.Value - 1, target);
+        }
+
+        private void JumpToLocation(int index, PdfDestination target = null, Point? offset = null)
+        {
             Guard(() =>
             {
                 var origin = CurrentPosition();
-                ShowLocation(number.Value - 1, target, null);
-                if (back.Count >= 100) back.RemoveAt(0);
-                back.Add(origin);
-                forward.Clear();
+                ShowLocation(index, target, offset);
+                RememberJump(origin);
             });
+        }
+
+        private void RememberJump(ReadingPosition origin)
+        {
+            // Repeating a jump or finding another visible match should not
+            // fill history with stops at exactly the same reading position.
+            var current = CurrentPosition();
+            if (current.PageId == origin.PageId && (current.Offset - origin.Offset).Length < 0.0001) return;
+            if (back.Count >= 100) back.RemoveAt(0);
+            back.Add(origin);
+            forward.Clear();
         }
 
         private void NavigateHistory(bool previous)
@@ -144,15 +160,11 @@ namespace AstraPDF
             Guard(() =>
             {
                 int cursor = from.Count - 1;
-                int[] visible = session.Document.VisiblePages;
-                int index = from[cursor].PhysicalPage;
-                // Skip deleted entries without blocking earlier, still reachable pages.
-                if (visible != null)
-                    while ((index = Array.BinarySearch(visible, from[cursor].PhysicalPage)) < 0 && cursor > 0)
-                        cursor--;
+                int index = session.IndexOfPageId(from[cursor].PageId);
+                while (index < 0 && cursor > 0) index = session.IndexOfPageId(from[--cursor].PageId);
                 if (index < 0)
                 {
-                    Status.Text = T("This page was deleted. Press u to restore it.", "此页已删除，按 u 可撤销删除。");
+                    Status.Text = T("This page is unavailable in this revision.", "当前文档版本中没有此页。");
                     return;
                 }
                 var origin = CurrentPosition();
@@ -181,7 +193,7 @@ namespace AstraPDF
             }
             else
             {
-                if (!target.Left.HasValue && !target.Top.HasValue) return;
+                if (target == null || (!target.Left.HasValue && !target.Top.HasValue)) return;
                 Point start = page.FromView(new Point(0, 0));
                 Point position = page.ToView(target.Left ?? start.X, target.Top ?? start.Y);
                 left = bounds.Left + Math.Min(1, Math.Max(0, position.X)) * bounds.Width - ReadingMargin;

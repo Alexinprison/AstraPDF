@@ -350,8 +350,6 @@ namespace AstraPDF
             {
                 thumbnailDocument = document;
                 thumbnailCache.Clear();
-                back.Clear();
-                forward.Clear();
             }
             syncing = true;
             try

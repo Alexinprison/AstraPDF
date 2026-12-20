@@ -137,9 +137,12 @@ try {
     Count-Is 2
     Tab-Is 2
     Total-Is (View 2) 3
+    Wait-For { Radio-Is (Id (View 2) 'ContinuousButton') } 'second tab opens in continuous layout'
     Select-Tab 1
     $first = View 1
     Total-Is $first 14
+    Wait-For { Radio-Is (Id $first 'ContinuousButton') } 'first tab opens in continuous layout'
+    Radio-Select (Id $first 'SinglePageButton')
     Focus-Reader $first
     Keys $window '8'
     Wait-For { (Id $first 'Status').Current.Name -like '*8*' } 'page-number prefix in the first tab'
@@ -150,6 +153,7 @@ try {
     Keys $window '^{TAB}'
     Tab-Is 2
     $second = View 2
+    Wait-For { Radio-Is (Id $second 'ContinuousButton') } 'a layout change stays in the first tab'
     Focus-Reader $second
     Keys $window 'dd'
     Total-Is $second 2

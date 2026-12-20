@@ -442,8 +442,63 @@ function Check-ModeMenus {
     Page-Count 3
     Select-Item (Element Id 'ReadMode')
     Select-Item (Element Id 'ShowBookmarks')
-    Expect-Name 'NoBookmarks' '此文档没有书签'
+    Expect-Name 'NoBookmarks' '此 PDF 没有内嵌书签'
     Select-Item (Element Id 'ShowThumbs')
+}
+function Check-ReadingCommands {
+    $reader = Element Id 'Scroller'
+    $scroll = $reader.GetCurrentPattern([Windows.Automation.ScrollPattern]::Pattern)
+    Wait-Until { (Layout-Selected 'ContinuousButton') -and $scroll.Current.VerticallyScrollable } 'default continuous layout'
+    Focus-On $reader
+    Keys 'ma'
+    Keys '^g'
+    Wait-Until { (Element Id 'PageNumber').Current.HasKeyboardFocus } 'Ctrl+G focuses page number'
+    (Element Id 'PageNumber').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('10')
+    Keys '{ENTER}'
+    Page 10
+    Keys '%{LEFT}'
+    Page 1
+    Keys '%{RIGHT}'
+    Page 10
+    Keys '^g'
+    (Element Id 'PageNumber').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('77')
+    Keys '{ESC}'
+    Page 10
+    Keys "'a"
+    Page 1
+    Keys '^f'
+    $search = Element Id 'SearchBox'
+    $search.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Page 11')
+    Keys '{ENTER}'
+    Page 11
+    Keys '%{LEFT}'
+    Page 1
+    if ((Value 'SearchBox') -ne 'Page 11') { throw 'History cleared the search query' }
+    Keys '{ESC}'
+    Focus-On $reader
+    Keys '10g'
+    Page 10
+    Select-Item (Element Id 'ShowBookmarks')
+    Click Id 'AddMarkButton'
+    Wait-Until { Element Name "Mark b · Page 10 ('b)" } 'mouse-created reading mark'
+    Click Name "Mark a · Page 1 ('a)"
+    Page 1
+    Click Name 'Remove mark b'
+    Wait-Until { !(Element Name 'Remove mark b') } 'remove a reading mark'
+    Select-Item (Element Id 'ShowThumbs')
+    $zoom = Element Id 'ZoomLabel'
+    Focus-On $zoom
+    $zoom.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('125%')
+    Keys '{ENTER}'
+    Wait-Until { (Value 'ZoomLabel') -eq '125%' -and $reader.Current.HasKeyboardFocus } 'enter a zoom percentage'
+    Keys '^1'
+    Wait-Until { (Value 'ZoomLabel') -eq '100%' } 'Ctrl+1 actual size'
+    Keys '^2'
+    Wait-Until { !$scroll.Current.HorizontallyScrollable } 'Ctrl+2 fit width'
+    Keys '^0'
+    if ((Element Id 'SaveButton').Current.IsEnabled) { throw 'A reading command modified the PDF' }
+    Select-Item (Element Id 'SinglePageButton')
+    Write-Output 'Verified default continuous scrolling, reading marks, page history and zoom entry.'
 }
 function Check-Bookmarks([string]$fixture) {
     Launch $fixture
@@ -510,6 +565,7 @@ try {
 
     Launch $copy
     Page-Count 3
+    Wait-Until { Layout-Selected 'ContinuousButton' } 'continuous reading on opening a PDF'
     Expect-Name 'Open' '打开'
     Expect-Name 'ReadMode' '阅读'
     Wait-Until { $window.Current.Name.Contains('打开 UI test.pdf') -and $window.Current.Name.Contains('AstraPDF') } 'document title and branding'
@@ -594,6 +650,7 @@ try {
     Launch $navigationCopy
     Expect-Name 'Open' 'Open'
     Page-Count 14
+    Check-ReadingCommands
     Focus-On (Element Id 'Scroller')
     Keys '12g'
     Page 12

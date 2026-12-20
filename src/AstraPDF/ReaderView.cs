@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -130,24 +131,78 @@ namespace AstraPDF
         }
         private void PreviousClick(object sender, RoutedEventArgs e) => Navigate(-1);
         private void NextClick(object sender, RoutedEventArgs e) => Navigate(1);
+        private static string PageNumberError => T("Enter a page number within the document.", "请输入文档范围内的页码。");
+
         private void PageNumberKey(object sender, KeyEventArgs e)
         {
+            if (e.Key == Key.Escape) { e.Handled = true; Scroller.Focus(); return; }
             if (e.Key != Key.Enter) return;
             e.Handled = true;
             if (int.TryParse(PageNumber.Text, out int number) && number >= 1 && number <= session.Document.Count)
             {
-                Guard(() => ShowPage(number - 1));
+                GoToPage(number);
                 Scroller.Focus();
             }
-            else { PageNumber.Text = (session.PageIndex + 1).ToString(); Status.Text = T("Enter a page number within the document.", "请输入文档范围内的页码。"); }
+            else
+            {
+                PageNumber.Text = (session.PageIndex + 1).ToString();
+                PageNumber.SelectAll();
+                Status.Text = PageNumberError;
+            }
         }
 
-        private void ZoomBy(double factor, Point? pointer = null)
+        private void PageNumberLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (session != null) PageNumber.Text = (session.PageIndex + 1).ToString();
+            if (Status.Text == PageNumberError) Status.Text = "";
+        }
+
+        // A scale of one is one WPF unit per PDF point (72/96 of actual size).
+        private const double PercentPerScale = 100.0 * 72 / 96;
+        private const int MinZoom = 9, MaxZoom = 600;
+        private string ZoomText => Math.Round(scale * PercentPerScale) + "%";
+        private static string ZoomError => T($"Enter a whole number from {MinZoom} to {MaxZoom} for zoom.",
+            $"缩放比例请输入 {MinZoom} 到 {MaxZoom} 之间的整数。");
+
+        private void ZoomBy(double factor, Point? pointer = null) => SetScale(scale * factor, pointer);
+
+        private void SetScale(double requested, Point? pointer = null)
         {
             readingZoomPointer = pointer ?? new Point(Scroller.ViewportWidth / 2, Scroller.ViewportHeight / 2);
             zoomMode = ZoomMode.Manual;
-            scale = Math.Max(0.12, Math.Min(8, scale * factor));
+            scale = Math.Max(MinZoom / PercentPerScale, Math.Min(MaxZoom / PercentPerScale, requested));
             ScheduleRender();
+        }
+
+        private void ZoomPressed(object sender, MouseButtonEventArgs e)
+        {
+            if (ZoomLabel.IsKeyboardFocusWithin) return;
+            e.Handled = true;
+            ZoomLabel.Focus();
+        }
+        private void ZoomFocused(object sender, KeyboardFocusChangedEventArgs e) => ZoomLabel.SelectAll();
+        private void ZoomLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            ZoomLabel.Text = ZoomText;
+            if (Status.Text == ZoomError) Status.Text = "";
+        }
+        private void ZoomKey(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape) { e.Handled = true; Scroller.Focus(); return; }
+            if (e.Key != Key.Enter) return;
+            e.Handled = true;
+            string value = ZoomLabel.Text.Trim();
+            if (value.EndsWith("%", StringComparison.Ordinal) || value.EndsWith("％", StringComparison.Ordinal))
+                value = value.Substring(0, value.Length - 1).TrimEnd();
+            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int percent) ||
+                percent < MinZoom || percent > MaxZoom)
+            {
+                Status.Text = ZoomError;
+                ZoomLabel.SelectAll();
+                return;
+            }
+            SetScale(percent / PercentPerScale);
+            Scroller.Focus();
         }
         private void ZoomInClick(object sender, RoutedEventArgs e) => ZoomBy(1.2);
         private void ZoomOutClick(object sender, RoutedEventArgs e) => ZoomBy(1 / 1.2);
@@ -424,6 +479,7 @@ namespace AstraPDF
                     var next = ordered.FirstOrDefault(r => step != 0 || last.Count == 0 || (r.Start - last.Start) * direction > 0);
                     if (next.Count > 0)
                     {
+                        var before = CurrentPosition();
                         if (session.PageIndex != index) { ShowPage(index); generation = searchGeneration; }
                         searchRange = next;
                         selection = default;
@@ -432,6 +488,7 @@ namespace AstraPDF
                         DrawOverlays();
                         var boxes = page.Boxes(next);
                         if (boxes.Count != 0) RevealOnPage(boxes[0]);
+                        RememberJump(before);
                         Status.Text = string.Format(T("Page {0} · Match {1} of {2} on this page", "第 {0} 页 · 本页第 {1} / {2} 处"), index + 1, ranges.FindIndex(r => r.Start == next.Start) + 1, ranges.Count);
                         return;
                     }

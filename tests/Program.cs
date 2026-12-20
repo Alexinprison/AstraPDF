@@ -47,6 +47,7 @@ namespace AstraPDF.Tests
                 TestDocument(root);
                 TestBookmarks(root);
                 TestLinks(root);
+                TestReadingLocations(root);
                 TestDeleteHistory(root);
                 TestSourceChangeDetection(root);
                 TestBackgroundSave(root);
@@ -382,6 +383,44 @@ namespace AstraPDF.Tests
             Check(PdfLink.WebAddress("http://example.org") != null && PdfLink.WebAddress("javascript:void(0)") == null &&
                 PdfLink.WebAddress("https://user@example.org") == null && PdfLink.WebAddress("https://example.org\0bad") == null &&
                 PdfLink.WebAddress(@"\\server\share") == null, "web address allowlist");
+        }
+
+        private static void TestReadingLocations(string root)
+        {
+            var labels = new[] { "ALPHA", "BRAVO", "CHARLIE", "DELTA", "ECHO", "FOXTROT" };
+            using (var session = new DocumentSession(Path.Combine(root, "locations.pdf"), Fixture.Create(labels), null))
+            using (var other = new PdfFile(Fixture.Create(new[] { "EXTRA" }), null))
+            {
+                int[] ids = Enumerable.Range(0, labels.Length).Select(session.PageId).ToArray();
+                bool Matches(int id, int index, string text) => session.IndexOfPageId(id) == index &&
+                    session.PageId(index) == id && Has(session.Document, index, text);
+                session.DeletePages(new[] { 0, 2 }, 0); // B D E F
+                Check(session.IndexOfPageId(ids[2]) == -1 && Matches(ids[3], 1, "DELTA"), "marks after deferred deletion");
+                session.Change("Rotate", 1, f => f.RotatePages(new[] { 1 }));
+                Check(Matches(ids[3], 1, "DELTA") && session.IndexOfPageId(ids[2]) == -1, "marks after applying a deferred deletion");
+                session.Change("Move", 1, f => f.MovePages(new[] { 0, 2 }, 1)); // D B E F
+                Check(Matches(ids[3], 0, "DELTA") && Matches(ids[1], 1, "BRAVO") && Matches(ids[4], 2, "ECHO"),
+                    "marks follow moved and unselected pages");
+                session.Change("Merge", 1, f => { f.InsertDocument(other, 1); f.InsertDocument(other, 3); });
+                int inserted = session.PageId(1);
+                Check(inserted != session.PageId(3) && Matches(inserted, 1, "EXTRA") && Matches(ids[4], 4, "ECHO"),
+                    "identical inserted pages have separate reading locations");
+                session.DeletePages(new[] { 1 }, 1);
+                Check(session.IndexOfPageId(inserted) == -1 && Matches(ids[4], 3, "ECHO"), "a deleted mark never targets its neighbor");
+                session.Undo();
+                Check(Matches(inserted, 1, "EXTRA"), "undo restores the marked page");
+                session.Undo();
+                Check(session.IndexOfPageId(inserted) == -1 && Matches(ids[1], 1, "BRAVO"), "undo merge hides an inserted mark");
+                session.Redo();
+                Check(Matches(inserted, 1, "EXTRA"), "redo merge restores the same reading location");
+                session.Undo();
+                session.Change("New branch", 1, f => f.InsertDocument(other, 1));
+                Check(session.PageId(1) != inserted && session.IndexOfPageId(inserted) == -1, "a new undo branch cannot reuse an old mark");
+                session.Change("Delete", 0, f => f.DeletePages(new[] { 0, 2 }));
+                Check(Matches(ids[4], 1, "ECHO") && session.IndexOfPageId(ids[1]) == -1, "reading locations after physical deletion");
+                while (session.CanUndo) session.Undo();
+                Check(labels.Select((text, i) => Matches(ids[i], i, text)).All(ok => ok) && !session.IsDirty, "undo restores all original reading locations");
+            }
         }
 
         private static void TestDeleteHistory(string root)

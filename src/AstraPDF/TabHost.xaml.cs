@@ -313,7 +313,8 @@ namespace AstraPDF
             if (ActiveDocument == null || (Keyboard.Modifiers != ModifierKeys.Control &&
                 Keyboard.Modifiers != (ModifierKeys.Control | ModifierKeys.Shift))) return;
             if (ActiveDocument.LanguagePicker.IsDropDownOpen) return;
-            if (fullScreenReading && (e.Key == Key.F || e.Key == Key.O || e.Key == Key.W)) ExitFullScreen();
+            if (fullScreenReading && (e.Key == Key.F || e.Key == Key.O || e.Key == Key.W ||
+                (e.Key == Key.G && Keyboard.Modifiers == ModifierKeys.Control))) ExitFullScreen();
             if (e.Key == Key.Tab)
             {
                 e.Handled = true;

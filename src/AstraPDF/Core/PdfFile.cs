@@ -37,6 +37,9 @@ namespace AstraPDF.Core
         }
         // Non-null only on a session's read view. Each entry is an index into the unmodified native PDF.
         internal int[] VisiblePages { get; private set; }
+        // Only working copies with a structural edit need this map. Each slot names
+        // the input page it came from, or -1 for a newly inserted page.
+        internal int[] PageOrigins { get; private set; }
         internal IntPtr Handle { get; private set; }
         public int Count => VisiblePages?.Length ?? FPDF_GetPageCount(Handle);
         private uint Permissions => FPDF_GetDocPermissions(Handle);
@@ -193,11 +196,21 @@ namespace AstraPDF.Core
             if (pages.Length == Count) throw new InvalidOperationException(Lang.T("The document must contain at least one page.", "文档至少需要保留一页。"));
         }
 
+        private void ReorderOrigins(int[] pages, int destination)
+        {
+            var order = PageOrigins ?? Enumerable.Range(0, Count).ToArray();
+            var selected = new HashSet<int>(pages);
+            var remaining = order.Where((_, i) => !selected.Contains(i)).ToList();
+            if (destination >= 0) remaining.InsertRange(destination, pages.Select(i => order[i]));
+            PageOrigins = remaining.ToArray();
+        }
+
         // Physical mutation on an editable working copy.
         public void DeletePages(int[] pages)
         {
             ValidateDeletion(pages);
             MarkNativeEdit();
+            ReorderOrigins(pages, -1);
             int expected = Count - pages.Length;
             foreach (int index in pages.OrderByDescending(p => p)) FPDFPage_Delete(Handle, index);
             if (Count != expected) throw new InvalidOperationException(Lang.T("Could not delete the selected pages.", "删除页面失败。"));
@@ -211,6 +224,7 @@ namespace AstraPDF.Core
             if (destination < 0 || destination > Count - pages.Length) throw new ArgumentOutOfRangeException(nameof(destination));
             MarkNativeEdit();
             Require(FPDF_MovePages(Handle, pages, (uint)pages.Length, destination), Lang.T("Could not move the selected pages.", "移动页面失败。"));
+            ReorderOrigins(pages, destination);
         }
 
         public void RotatePages(int[] pages)
@@ -227,7 +241,10 @@ namespace AstraPDF.Core
         {
             RequireAssembly();
             source.RequireAssembly();
+            var order = (PageOrigins ?? Enumerable.Range(0, Count)).ToList();
             Import(source, Enumerable.Range(0, source.Count).ToArray(), index);
+            order.InsertRange(index, Enumerable.Repeat(-1, source.Count));
+            PageOrigins = order.ToArray();
         }
 
         private void Import(PdfFile source, int[] pages, int index)

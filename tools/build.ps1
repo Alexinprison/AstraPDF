@@ -19,7 +19,7 @@ try {
         Copy-Item -LiteralPath (Join-Path $root $document) -Destination $stage
     }
     [void][IO.Directory]::CreateDirectory((Join-Path $stage 'docs'))
-    foreach ($image in 'reading-controls.png', 'bookmarks-en.png', 'bookmarks-zh.png') {
+    foreach ($image in 'reading-controls.png', 'reading-controls-en.png', 'bookmarks-en.png', 'bookmarks-zh.png') {
         Copy-Item -LiteralPath (Join-Path $root "docs\$image") -Destination (Join-Path $stage 'docs')
     }
     Copy-Item -LiteralPath (Join-Path $root 'vendor\pdfium\ORIGIN.md') -Destination (Join-Path $stage 'licenses\ORIGIN.md')

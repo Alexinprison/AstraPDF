@@ -8,7 +8,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>AstraPDF</AssemblyName>
     <RootNamespace>AstraPDF</RootNamespace>
-    <Version>1.8.1</Version>
+    <Version>1.8.2</Version>
     <Product>AstraPDF</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>AstraPDF.ico</ApplicationIcon>

@@ -28,6 +28,7 @@ namespace AstraPDF
             pageCountPrefix = null;
             firstG = false;
             deleteAddress = null;
+            markPrefix = Key.None;
             if (commandHint != null && Status.Text == commandHint) Status.Text = "";
             commandHint = null;
         }
@@ -39,8 +40,7 @@ namespace AstraPDF
                 Status.Text = Lang.T($"Enter a page from 1 to {session.Document.Count}.", $"请输入 1 到 {session.Document.Count} 之间的页码。");
                 return;
             }
-            if (number != session.PageIndex + 1) Guard(() => ShowPage((int)number - 1));
-            else if (InLayout(session.PageIndex)) Guard(GoToReadingPage);
+            JumpToLocation((int)number - 1);
         }
 
         private static int PageDigit(Key key)
@@ -129,6 +129,7 @@ namespace AstraPDF
                 ContinueDeleteCommand(e, mods);
                 return true;
             }
+            if (HandleMarkKey(e, mods)) return true;
             if (!immersive && e.Key == Key.D && mods == ModifierKeys.None)
             {
                 ClearPagePrefix();
@@ -171,7 +172,12 @@ namespace AstraPDF
                 long distance = (e.Key == Key.J ? 1 : -1) * (count ?? 1);
                 if (continuousReading) Guard(() => ScrollReading(distance));
                 else if (layout == PageLayout.TwoPage && !ThumbList.IsKeyboardFocusWithin) Navigate(distance);
-                else GoToPage(Math.Max(1, Math.Min(session.Document.Count, session.PageIndex + 1L + distance)));
+                else
+                {
+                    int index = (int)Math.Max(0, Math.Min(session.Document.Count - 1, session.PageIndex + distance));
+                    if (index != session.PageIndex) Guard(() => ShowPage(index));
+                    else if (InLayout(index)) Guard(GoToReadingPage);
+                }
                 return true;
             }
             if (e.Key == Key.L || e.Key == Key.H)
@@ -202,7 +208,8 @@ namespace AstraPDF
             bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
             Key key = e.Key == Key.System ? e.SystemKey : e.Key;
             if (Keyboard.Modifiers == ModifierKeys.Alt && (key == Key.Left || key == Key.Right) &&
-                session != null && !LanguagePicker.IsDropDownOpen && !(Keyboard.FocusedElement is TextBoxBase))
+                session != null && !LanguagePicker.IsDropDownOpen &&
+                (!(Keyboard.FocusedElement is TextBoxBase) || SearchBox.IsKeyboardFocusWithin))
             {
                 ClearPagePrefix();
                 e.Handled = true;
@@ -214,6 +221,13 @@ namespace AstraPDF
             if (ctrl) ClearPagePrefix();
             if (ctrl && e.Key == Key.O) { e.Handled = true; OpenClick(this, e); return; }
             if (session == null) return;
+            if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.G)
+            {
+                e.Handled = true;
+                PageNumber.Focus();
+                PageNumber.SelectAll();
+                return;
+            }
             if (ctrl && e.Key == Key.F)
             {
                 e.Handled = true;
@@ -233,6 +247,8 @@ namespace AstraPDF
             else if ((ctrl || immersive) && (e.Key == Key.Add || e.Key == Key.OemPlus)) ZoomBy(1.2);
             else if ((ctrl || immersive) && (e.Key == Key.Subtract || e.Key == Key.OemMinus)) ZoomBy(1 / 1.2);
             else if (ctrl && (e.Key == Key.D0 || e.Key == Key.NumPad0)) FitPageClick(this, e);
+            else if (ctrl && !shift && PageDigit(e.Key) == 1) SetScale(100 / PercentPerScale);
+            else if (ctrl && !shift && PageDigit(e.Key) == 2) FitWidthClick(this, e);
             else if (immersive && (e.Key == Key.Right || e.Key == Key.Left)) Navigate(e.Key == Key.Right ? 1 : -1);
             else if (immersive && e.Key == Key.Space) Navigate(shift ? -1 : 1);
             else if (e.Key == Key.PageDown) Navigate(1);

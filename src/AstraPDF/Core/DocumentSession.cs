@@ -18,6 +18,7 @@ namespace AstraPDF.Core
         {
             public byte[] Bytes;
             public int[] VisiblePages;
+            public int[] PageIds;
             public string Operation;
             public int Page;
             public long Id;
@@ -26,6 +27,7 @@ namespace AstraPDF.Core
         private readonly List<Revision> history = new List<Revision>();
         private readonly string password;
         private int position;
+        private int nextPageId;
         // When the same deferred view is saved twice (or edited after saving), reuse its verified output.
         private byte[] savedViewBytes;
         private long nextId, savedId;
@@ -51,10 +53,39 @@ namespace AstraPDF.Core
             FilePath = Path.GetFullPath(path);
             this.password = password;
             Document = new PdfFile(bytes, password);
+            nextPageId = Document.Count;
             history.Add(new Revision { Bytes = bytes });
             fileSize = bytes.LongLength;
             // Hash the exact revision that was opened, without rereading the file or delaying the window.
             fileDigest = Task.Run(() => Digest(bytes));
+        }
+
+        // Reading locations identify the same page across edits and undo, even if
+        // its page number changes. Initially the physical page index is its ID.
+        internal int PageId(int index)
+        {
+            int physical = Document.PhysicalPageIndex(index);
+            return history[position].PageIds?[physical] ?? physical;
+        }
+
+        internal int IndexOfPageId(int id)
+        {
+            var ids = history[position].PageIds;
+            int physical = ids == null ? id : Array.IndexOf(ids, id);
+            if (physical < 0) return -1;
+            var visible = Document.VisiblePages;
+            if (visible == null) return physical < Document.Count ? physical : -1;
+            int index = Array.BinarySearch(visible, physical);
+            return index >= 0 ? index : -1;
+        }
+
+        private int[] EditedPageIds(PdfFile working)
+        {
+            var ids = history[position].PageIds;
+            var visible = Document.VisiblePages;
+            if (visible != null) ids = ids == null ? visible : Array.ConvertAll(visible, i => ids[i]);
+            if (working.PageOrigins == null) return ids;
+            return Array.ConvertAll(working.PageOrigins, i => i < 0 ? nextPageId++ : ids?[i] ?? i);
         }
 
         private void SwitchTo(PdfFile next)
@@ -68,16 +99,18 @@ namespace AstraPDF.Core
         {
             // PDFium can partially mutate a document on failure. Work on an independent handle.
             byte[] result;
+            int[] pageIds;
             int expectedPages;
             using (var working = savedViewBytes == null ? Document.OpenSnapshotForEditing() : new PdfFile(savedViewBytes, password))
             {
                 edit(working);
                 expectedPages = working.Count;
                 result = working.Serialize();
+                pageIds = EditedPageIds(working);
             }
             var verified = VerifyOutput(result, expectedPages);
             SwitchTo(verified);
-            Commit(new Revision { Bytes = result, Operation = label }, focusPage);
+            Commit(new Revision { Bytes = result, PageIds = pageIds, Operation = label }, focusPage);
         }
 
         private PdfFile VerifyOutput(byte[] result, int expectedPages)
@@ -91,7 +124,8 @@ namespace AstraPDF.Core
         public void DeletePages(int[] pages, int focusPage)
         {
             var visible = Document.ViewAfterDeleting(pages);
-            var revision = new Revision { Bytes = history[position].Bytes, VisiblePages = visible, Operation = "删除页面" };
+            var current = history[position];
+            var revision = new Revision { Bytes = current.Bytes, PageIds = current.PageIds, VisiblePages = visible, Operation = "删除页面" };
             Document.ShowPages(visible);
             Commit(revision, focusPage);
         }
@@ -119,7 +153,8 @@ namespace AstraPDF.Core
             // A deletion-only history cannot free its single base: the viewer needs it even
             // with no undo entries. Mixed content snapshots retain their usual total budget.
             if (bases == history[position].Bytes.LongLength) bases = 0;
-            return bases + history.Sum(r => (r.VisiblePages?.LongLength ?? 0) * sizeof(int));
+            return bases + history.SelectMany(r => new[] { r.VisiblePages, r.PageIds })
+                .Distinct().Sum(pages => (pages?.LongLength ?? 0) * sizeof(int));
         }
 
         private void Restore(int index)

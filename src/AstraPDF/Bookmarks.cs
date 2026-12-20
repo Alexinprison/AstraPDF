@@ -14,6 +14,7 @@ namespace AstraPDF
         {
             var file = session?.Document;
             if (file == null) return;
+            UpdateReadingMarks();
             if (file != bookmarkDocument)
             {
                 var entries = PdfBookmark.Read(file);

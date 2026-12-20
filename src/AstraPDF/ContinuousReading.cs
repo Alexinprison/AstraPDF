@@ -12,7 +12,8 @@ namespace AstraPDF
     public partial class DocumentView
     {
         private enum PageLayout { Single, TwoPage, Continuous }
-        private PageLayout layout, previousPagedLayout;
+        private PageLayout layout = PageLayout.Continuous;
+        private PageLayout previousPagedLayout = PageLayout.Single;
         private bool continuousReading => layout == PageLayout.Continuous;
         private double ReadingMargin => immersive ? 4 : Scroller.ActualWidth < 340 || Scroller.ActualHeight < 180 ? 8 : 20;
         private const double PageGap = 16, ScrollStep = 64;
@@ -329,7 +330,7 @@ namespace AstraPDF
             if (PageImage.Source == image.Source) return;
             PageImage.Source = image.Source;
             scale = PageSurface.Width / page.Width;
-            ZoomLabel.Text = Math.Round(scale * 75) + "%";
+            if (!ZoomLabel.IsKeyboardFocusWithin) ZoomLabel.Text = ZoomText;
             DrawOverlays();
         }
     }

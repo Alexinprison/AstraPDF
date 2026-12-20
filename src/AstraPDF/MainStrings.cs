@@ -40,8 +40,10 @@ namespace AstraPDF
             Lang.Add("Delete the selected thumbnails", "删除缩略图选中的页面");
             Lang.Add("Pages", "页面");
             Lang.Add("Bookmarks", "书签");
+            Lang.Add("＋ Mark this spot", "＋ 标记当前位置");
+            Lang.Add("Marks stay in this tab. Use ma to mark and 'a to return, with any letter a–z.", "仅保存在当前标签页。按 ma 标记，按 'a 返回，可使用 a 到 z。");
             Lang.Add("Document bookmarks", "文档书签");
-            Lang.Add("This document has no bookmarks.", "此文档没有书签");
+            Lang.Add("This PDF has no embedded bookmarks.", "此 PDF 没有内嵌书签");
             Lang.Add("Comments", "本页批注");
             Lang.Add("Page thumbnails", "页面缩略图");
             Lang.Add("Edit", "编辑");
@@ -49,7 +51,7 @@ namespace AstraPDF
             Lang.Add("No comments on this page", "此页暂无批注");
             Lang.Add("Comments on this page", "本页批注列表");
             Lang.Add("Previous page", "上一页");
-            Lang.Add("Enter a page number and press Enter", "输入页码并按 Enter");
+            Lang.Add("Ctrl+G to enter a page number, Enter to jump, Esc to cancel", "Ctrl+G 输入页码，Enter 跳转，Esc 取消");
             Lang.Add("Page number", "页码");
             Lang.Add("Next page", "下一页");
             Lang.Add("Open output folder", "打开输出文件夹");
@@ -61,6 +63,10 @@ namespace AstraPDF
             Lang.Add("Full-screen reading (F11 to enter, Esc to exit)", "全屏阅读（F11 进入，Esc 退出）");
             Lang.Add("Zoom out", "缩小");
             Lang.Add("Zoom in", "放大");
+            Lang.Add("Zoom percentage", "缩放比例");
+            Lang.Add("Enter a whole number from 9 to 600 and press Enter (Ctrl+1 for 100%)", "输入 9–600 的整数，按 Enter 缩放（Ctrl+1 恢复 100%）");
+            Lang.Add("Fit width (Ctrl+2)", "适合宽度（Ctrl+2）");
+            Lang.Add("Fit page (Ctrl+0)", "适合整页（Ctrl+0）");
             Lang.Add("Fit width", "适宽");
             Lang.Add("Fit page", "整页");
             Lang.Add("Open PDF files", "打开 PDF 文件");
