@@ -32,8 +32,7 @@ namespace AstraPDF
         private TextRange searchRange, selection;
         private PdfBox? reviewBox;
         private int anchor = -1;
-        private List<Point> ink;
-        private Polyline inkPreview;
+        private ReviewGesture drawing;
         private readonly Dictionary<int, BitmapSource> thumbnailCache = new Dictionary<int, BitmapSource>();
 
         private PdfFile thumbnailDocument;
@@ -309,7 +308,7 @@ namespace AstraPDF
             foreach (var b in page.Boxes(searchRange)) Shade(b, Color.FromArgb(116, 255, 174, 67));
             foreach (var b in page.Boxes(selection)) Shade(b, Color.FromArgb(86, 46, 140, 171));
             if (reviewBox.HasValue) Shade(reviewBox.Value, Color.FromArgb(30, 22, 130, 95), true);
-            if (inkPreview != null) Overlay.Children.Add(inkPreview);
+            if (drawing != null) Overlay.Children.Add(drawing.Preview);
         }
 
         private void PageDown(object sender, MouseButtonEventArgs e)
@@ -320,13 +319,11 @@ namespace AstraPDF
             Guard(() =>
             {
                 if (EditMode.IsChecked == true) { EditAt(pdf); return; }
-                if (ReviewMode.IsChecked == true && NoteTool.IsChecked == true) { AddNoteAt(pdf); return; }
-                if (ReviewMode.IsChecked == true && InkTool.IsChecked == true)
+                if (ReviewMode.IsChecked == true && !MarkingText)
                 {
-                    ink = new List<Point> { pdf };
-                    inkPreview = new Polyline { Stroke = new SolidColorBrush(Color.FromRgb(22, 105, 142)),
-                        StrokeThickness = Math.Max(1, 1.6 * scale), IsHitTestVisible = false };
-                    inkPreview.Points.Add(view);
+                    if (tool == ReviewTool.Note || tool == ReviewTool.TextBox) { AddCommentAt(pdf); return; }
+                    selection = default;
+                    drawing = new ReviewGesture(this, pdf);
                 }
                 else
                 {
@@ -343,7 +340,7 @@ namespace AstraPDF
                     }
                 }
                 reviewBox = null;
-                Overlay.CaptureMouse();
+                if (!Overlay.CaptureMouse()) { drawing = null; anchor = -1; pressedLink = null; }
                 DrawOverlays();
             });
         }
@@ -351,12 +348,7 @@ namespace AstraPDF
         {
             if (!Overlay.IsMouseCaptured || page == null || StillClickingLink(e)) return;
             Point view = e.GetPosition(Overlay), pdf = ToPdf(view);
-            if (ink != null)
-            {
-                if ((ink[ink.Count - 1] - pdf).Length < 0.6) return;
-                ink.Add(pdf);
-                inkPreview.Points.Add(view);
-            }
+            if (drawing != null) drawing.Update(this, pdf);
             else if (anchor >= 0)
             {
                 int end = page.CharacterAt(pdf, 9);
@@ -376,7 +368,8 @@ namespace AstraPDF
                 FollowLink(link);
                 return;
             }
-            var stroke = ink;
+            var gesture = drawing;
+            if (gesture != null) gesture.Update(this, ToPdf(e.GetPosition(Overlay)), finishing: true);
             int start = anchor;
             if (start >= 0)
             {
@@ -384,19 +377,15 @@ namespace AstraPDF
                 if (end >= 0) selection = TextRange.Between(start, end);
             }
             Overlay.ReleaseMouseCapture();
-            if (stroke?.Count >= 2) ChangePage("添加手写批注", p => p.AddInk(stroke));
-            else if (start >= 0 && ReviewMode.IsChecked == true && HighlightTool.IsChecked == true)
-            {
-                var range = selection;
-                ChangePage("高亮文字", p => p.Highlight(range));
-            }
+            if (gesture != null) gesture.Commit(this);
+            else if (start >= 0 && ReviewMode.IsChecked == true && MarkingText) ApplyMarkup();
             else DrawOverlays();
             e.Handled = true;
         }
         private void CaptureLost(object sender, MouseEventArgs e)
         {
             pressedLink = null;
-            anchor = -1; ink = null; inkPreview = null; DrawOverlays();
+            anchor = -1; drawing = null; DrawOverlays();
         }
         private void ChangePage(string label, Action<PdfPage> edit)
         {
@@ -418,11 +407,14 @@ namespace AstraPDF
                 ChangePage("修改文字", p => p.ReplaceText(target, dialog.Value, dialog.Option));
             reviewBox = null; DrawOverlays();
         }
-        private void AddNoteAt(Point point)
+        private void AddCommentAt(Point point)
         {
-            var dialog = new InputDialog(Host, T("Add note", "添加便笺"), T("Note text", "便笺内容"), multiline: true);
-            if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.Value))
-                ChangePage("添加便笺", p => p.AddNote(point, dialog.Value));
+            bool text = tool == ReviewTool.TextBox;
+            var dialog = new InputDialog(Host, text ? T("Add text box", "添加文本框") : T("Add note", "添加便笺"),
+                text ? T("Text to display on the page", "在页面上显示的文字") : T("Note text", "便笺内容"), multiline: true);
+            if (dialog.ShowDialog() != true || string.IsNullOrWhiteSpace(dialog.Value)) return;
+            if (text) ChangePage("添加文本框", p => p.AddTextBox(point, dialog.Value, CurrentStyle));
+            else ChangePage("添加便笺", p => p.AddNote(point, dialog.Value, CurrentStyle));
         }
         private void CopySelection()
         {
@@ -440,7 +432,7 @@ namespace AstraPDF
         private void EditReviewClick(object sender, RoutedEventArgs e)
         {
             if (!(ReviewList.SelectedItem is ReviewItem item)) { Status.Text = T("Select a comment first.", "请先选择一条批注。"); return; }
-            if (item.Locked || !session.Document.CanReview || item.Kind == 3)
+            if (item.Locked || !session.Document.CanReview || !item.CanEditText)
             { MessageBox.Show(Host, item.Content, item.Label, MessageBoxButton.OK); return; }
             var dialog = new InputDialog(Host, T("Edit comment", "编辑批注"), item.Label + T(" · Comment text", " · 批注内容"), item.Content, multiline: true);
             if (dialog.ShowDialog() == true && dialog.Value != item.Content)

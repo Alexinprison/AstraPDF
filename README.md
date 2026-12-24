@@ -4,9 +4,21 @@ Windows x64 离线 PDF 查看器和编辑器，采用 C#、WPF、.NET Framework 
 
 **[下载 Windows x64 便携版](https://github.com/Alexinprison/AstraPDF/releases/latest)** · [中文使用说明](使用说明.md) · [English user guide](User%20Guide.md)
 
-在 Releases 的 Assets 中下载 `AstraPDF-1.8.2-win-x64.zip`，完整解压后运行 `AstraPDF.exe`。支持 Windows 10 / 11，需要 .NET Framework 4.8 或更高版本。
+在 Releases 的 Assets 中下载 `AstraPDF-1.9.0-win-x64.zip`，完整解压后运行 `AstraPDF.exe`。支持 Windows 10 / 11，需要 .NET Framework 4.8 或更高版本。
 
-可替换页面原有中英文文字，添加高亮、便笺与笔迹，合并、拆分、删除、移动或旋转页面。首次启动使用英文，顶部可切换为简体中文。
+可替换页面原有中英文文字，添加批注、导出页面图片，合并、拆分、删除、移动或旋转页面。首次启动使用英文，顶部可切换为简体中文。
+
+## 1.9.0 新功能
+
+单击**审阅**打开工具菜单。用画笔写字、给原文加高亮、下划线、波浪线或删除线，也可以画直线、箭头、矩形、椭圆，添加便笺或在页面上直接显示文本框。保存后可以在其他 PDF 阅读器中查看这些批注。
+
+![审阅菜单和画笔的颜色、粗细设置](docs/review-zh.png)
+
+- 审阅时按 `P` 选画笔，按 `E` 选橡皮擦。一次拖动擦掉多笔后，按 `u` 或 `Ctrl+Z` 一次恢复。按 `Esc` 取消正在绘制的批注。
+- 书写时只更新当前页。保存期间可以继续写，后续笔迹在下次保存时写入。
+- 按 `Ctrl+Shift+E` 导出当前页为 PNG，图片包含尚未保存的批注。也可从**文档**或**整理页面**菜单导出。
+
+## 阅读和编辑
 
 **默认连续阅读**。新打开的 PDF 可以直接用 `J` / `K` 或滚轮跨页滚动。按 `H` 选中当前页的缩略图，按 `L` 回到连续阅读。单页、双页和连续阅读可在底栏切换，每个标签页独立保留布局。
 
@@ -42,7 +54,7 @@ Ctrl+O 可一次选择多份 PDF，在同一个 Windows 窗口中以标签页打
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1
 ```
 
-构建完成后，便携包位于 `artifacts/`。首次还原需要获取 .NET Framework 参考程序集。PDFium 负责显示 PDF，qpdf 用于在编辑文字时保留同页的其他绘图指令。两者的 Windows x64 运行库均随便携包提供。[PDFium 来源](vendor/pdfium/ORIGIN.md) · [qpdf 来源](vendor/qpdf/ORIGIN.md)
+构建完成后，便携包位于 `artifacts/`。首次还原需要获取 .NET Framework 参考程序集。PDFium 负责显示 PDF，qpdf 负责后台写入笔迹和页面变更，并在编辑文字时保留同页的其他绘图指令。两者的 Windows x64 运行库均随便携包提供。[PDFium 来源](vendor/pdfium/ORIGIN.md) · [qpdf 来源](vendor/qpdf/ORIGIN.md)
 
 ## 验证
 
@@ -50,11 +62,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1
 dotnet build .\tests\AstraPDF.Tests.csproj -c Release
 $testDir = Join-Path $env:TEMP ("AstraPDF-qa-" + [guid]::NewGuid())
 & .\tests\bin\Release\net48\AstraPDF.Tests.exe $testDir
+& .\tests\bin\Release\net48\AstraPDF.Tests.exe --reader-smoke
+```
+
+文档测试使用独立的 PDF 样本，覆盖文字和图形保真、批注绘制、导出、删页、书签、链接、后台保存、撤销及失败回滚。
+
+`--reader-smoke` 在独立的 Windows 桌面启动 WPF 应用，用临时 PDF 和独立设置验证工具菜单、画笔、橡皮擦、批注、保存重开、链接、书签、全屏和并排阅读。它将输入事件直接发给测试窗口，不切换输入桌面，也不移动系统指针。桌面创建或校验失败时，测试退出。日志和截图保存在命令输出的临时目录中。测试仍会占用 CPU 和内存。
+
+### 需要独占前台的可选测试
+
+下面两份脚本会操作当前桌面的窗口和输入设备。正常使用电脑时，请使用上面的 `--reader-smoke`。需要验证真实鼠标滚轮、系统快捷键和多进程打开文件时，可在空闲的 Windows 会话中运行以下脚本。
+
+```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\WindowSmoke.ps1 -App .\src\AstraPDF\bin\Release\net48\AstraPDF.exe -ThreePageFixture (Join-Path $testDir "original.pdf")
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\TabSmoke.ps1 -App .\src\AstraPDF\bin\Release\net48\AstraPDF.exe -FixtureDir $testDir
 ```
-
-文档测试创建独立的 PDF 样本，验证文字替换、透明渐变和相邻文字的渲染、批注、页面操作、书签和链接定位、页序变化后的标记、网页地址识别、撤销、保存重开和失败回滚。窗口测试在 Windows 桌面操作实际应用，检查连续阅读启动、标记和跳转记录、缩放输入、工具菜单、页面布局、全屏切换、横向滚动、页操作快捷键、后台保存，以及同一主窗口内的标签切换、并排阅读和关闭确认。
 
 如有用于复现问题的 546 页《PKU离散数学基础slides.pdf》，可运行专门的课件回归测试。它从原件读取数据，将编辑副本写到临时目录，再逐像素对比。
 

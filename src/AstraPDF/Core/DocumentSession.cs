@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace AstraPDF.Core
 {
@@ -18,6 +19,7 @@ namespace AstraPDF.Core
         {
             public byte[] Bytes;
             public int[] VisiblePages;
+            public InkEdit Ink;
             public int[] PageIds;
             public string Operation;
             public int Page;
@@ -28,7 +30,7 @@ namespace AstraPDF.Core
         private readonly string password;
         private int position;
         private int nextPageId;
-        // When the same deferred view is saved twice (or edited after saving), reuse its verified output.
+        // Reuse the verified output if the same deferred revision is saved twice or edited again.
         private byte[] savedViewBytes;
         private long nextId, savedId;
         private long fileSize;
@@ -101,7 +103,7 @@ namespace AstraPDF.Core
             byte[] result;
             int[] pageIds;
             int expectedPages;
-            using (var working = savedViewBytes == null ? Document.OpenSnapshotForEditing() : new PdfFile(savedViewBytes, password))
+            using (var working = savedViewBytes == null ? Document.OpenSnapshotForEditing(history[position].Ink) : new PdfFile(savedViewBytes, password))
             {
                 edit(working);
                 expectedPages = working.Count;
@@ -121,11 +123,29 @@ namespace AstraPDF.Core
             throw new InvalidDataException(Lang.T("The edited PDF failed its integrity check.", "编辑结果未通过完整性检查。"));
         }
 
+        internal void DrawInk(int index, IEnumerable<Point> points, ReviewStyle style) =>
+            ApplyInk(index, new InkEdit(history[position].Ink, Document.PhysicalPageIndex(index), points, style));
+
+        internal void EraseInk(int index, IEnumerable<ReviewItem> items) =>
+            ApplyInk(index, new InkEdit(history[position].Ink, Document.PhysicalPageIndex(index), items));
+
+        private void ApplyInk(int index, InkEdit edit)
+        {
+            if (!Document.CanReview) throw new InvalidOperationException(Lang.T("This PDF restricts annotations.", "此 PDF 的权限限制了批注。"));
+            var current = history[position];
+            // Drawing should not rewrite hundreds of pages. Apply to the live render handle
+            // and reconstruct it from the last committed revision on a partial native failure.
+            try { using (var page = Document.OpenPage(index)) edit.Apply(page); }
+            catch { SwitchTo(Reopen(current)); throw; }
+            Commit(new Revision { Bytes = current.Bytes, VisiblePages = current.VisiblePages,
+                PageIds = current.PageIds, Ink = edit, Operation = edit.Removed == null ? "添加手写批注" : "擦除笔迹" }, index);
+        }
+
         public void DeletePages(int[] pages, int focusPage)
         {
             var visible = Document.ViewAfterDeleting(pages);
             var current = history[position];
-            var revision = new Revision { Bytes = current.Bytes, PageIds = current.PageIds, VisiblePages = visible, Operation = "删除页面" };
+            var revision = new Revision { Bytes = current.Bytes, PageIds = current.PageIds, Ink = current.Ink, VisiblePages = visible, Operation = "删除页面" };
             Document.ShowPages(visible);
             Commit(revision, focusPage);
         }
@@ -138,7 +158,7 @@ namespace AstraPDF.Core
             history.Add(revision);
             position++;
             PageIndex = focusPage;
-            // Sibling deletion revisions share a byte array. Charge it only once.
+            // Sibling page removal and ink revisions share their base byte array.
             // Retain the most recent undo even when its base PDF exceeds the memory budget.
             while (history.Count > 2 && (history.Count > 32 || UndoStorageBytes() > 192L * 1024 * 1024))
             {
@@ -150,23 +170,31 @@ namespace AstraPDF.Core
         private long UndoStorageBytes()
         {
             long bases = history.Select(r => r.Bytes).Distinct().Sum(b => b.LongLength);
-            // A deletion-only history cannot free its single base: the viewer needs it even
+            // A deferred history cannot free its single base: the viewer needs it even
             // with no undo entries. Mixed content snapshots retain their usual total budget.
             if (bases == history[position].Bytes.LongLength) bases = 0;
             return bases + history.SelectMany(r => new[] { r.VisiblePages, r.PageIds })
                 .Distinct().Sum(pages => (pages?.LongLength ?? 0) * sizeof(int));
         }
 
+        private PdfFile Reopen(Revision revision)
+        {
+            var next = new PdfFile(revision.Bytes, password);
+            try
+            {
+                revision.Ink?.Replay(next);
+                next.ShowPages(revision.VisiblePages);
+                return next;
+            }
+            catch { next.Dispose(); throw; }
+        }
+
         private void Restore(int index)
         {
             var revision = history[index];
-            if (revision.Bytes == history[position].Bytes) Document.ShowPages(revision.VisiblePages);
-            else
-            {
-                var next = new PdfFile(revision.Bytes, password);
-                next.ShowPages(revision.VisiblePages);
-                SwitchTo(next);
-            }
+            var current = history[position];
+            if (revision.Bytes == current.Bytes && revision.Ink == current.Ink) Document.ShowPages(revision.VisiblePages);
+            else SwitchTo(Reopen(revision));
             savedViewBytes = null;
             position = index;
         }
@@ -203,7 +231,8 @@ namespace AstraPDF.Core
             private readonly long revisionId;
             private readonly byte[] bytes;
             private readonly int[] visiblePages;
-            private readonly bool cachePageSelection;
+            private readonly InkEdit ink;
+            private readonly bool cacheOutput;
             private readonly string targetPath, sourcePath;
             private readonly long sourceSize;
             private readonly Task<byte[]> sourceDigest;
@@ -216,7 +245,8 @@ namespace AstraPDF.Core
                 // Committed byte buffers and deletion maps are never mutated in place.
                 bytes = owner.savedViewBytes ?? revision.Bytes;
                 visiblePages = owner.savedViewBytes == null ? revision.VisiblePages : null;
-                cachePageSelection = revision.VisiblePages != null;
+                ink = owner.savedViewBytes == null ? revision.Ink : null;
+                cacheOutput = revision.VisiblePages != null || revision.Ink != null;
                 targetPath = Path.GetFullPath(path);
                 sourcePath = owner.FilePath;
                 sourceSize = owner.fileSize;
@@ -242,7 +272,7 @@ namespace AstraPDF.Core
                     owner.savedId = revisionId;
                     owner.fileSize = result.Bytes.LongLength;
                     owner.fileDigest = Task.FromResult(result.Digest);
-                    if (cachePageSelection && owner.history.Count > 0 && owner.history[owner.position].Id == revisionId)
+                    if (cacheOutput && owner.history.Count > 0 && owner.history[owner.position].Id == revisionId)
                         owner.savedViewBytes = result.Bytes;
                 }
                 finally { Interlocked.Exchange(ref owner.saveInProgress, 0); }
@@ -250,7 +280,7 @@ namespace AstraPDF.Core
 
             private (byte[] Bytes, byte[] Digest) WriteSnapshot()
             {
-                byte[] output = visiblePages == null ? bytes : PdfStreams.KeepPages(bytes, owner.password, visiblePages);
+                byte[] output = visiblePages == null && ink == null ? bytes : PdfStreams.WriteChanges(bytes, owner.password, visiblePages, ink);
                 var digest = DocumentSession.Digest(output);
                 WriteAtomic(targetPath, output);
                 return (output, digest);

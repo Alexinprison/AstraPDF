@@ -165,6 +165,10 @@ namespace AstraPDF.Core
         [DllImport(Dll)] internal static extern int FPDFAnnot_AppendAttachmentPoints(IntPtr annot, ref PdfQuad quad);
         [DllImport(Dll)] internal static extern int FPDFAnnot_AddInkStroke(IntPtr annot, PdfPoint[] points, UIntPtr count);
         [DllImport(Dll)] internal static extern int FPDFAnnot_SetBorder(IntPtr annot, float rx, float ry, float width);
+        [DllImport(Dll)] internal static extern int FPDFAnnot_GetBorder(IntPtr annot, out float rx, out float ry, out float width);
+        [DllImport(Dll)] internal static extern uint FPDFAnnot_GetInkListCount(IntPtr annot);
+        [DllImport(Dll)] internal static extern uint FPDFAnnot_GetInkListPath(IntPtr annot, uint index, [Out] PdfPoint[] points, uint length);
+        [DllImport(Dll)] internal static extern int FPDFAnnot_SetAP(IntPtr annot, int mode, [MarshalAs(UnmanagedType.LPWStr)] string value);
         [DllImport(Dll)] internal static extern int FPDFAnnot_SetFlags(IntPtr annot, int flags);
         [DllImport(Dll)] internal static extern int FPDFAnnot_GetFlags(IntPtr annot);
         [DllImport(Dll)] internal static extern int FPDFAnnot_SetStringValue(IntPtr annot, string key, [MarshalAs(UnmanagedType.LPWStr)] string value);

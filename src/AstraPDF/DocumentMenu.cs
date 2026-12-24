@@ -60,6 +60,12 @@ namespace AstraPDF
             if (host.IsComparing)
                 menu.Items.Add(DocumentCommand("EndComparison", T("End comparison", "结束并排"), host.EndComparison));
             menu.Items.Add(new Separator());
+            if (session != null)
+            {
+                var export = DocumentCommand("ExportImage", T("Export page as PNG…", "导出当前页为 PNG…"), ExportImage, "Ctrl+Shift+E");
+                export.IsEnabled = ExportImageCommand.IsEnabled;
+                menu.Items.Add(export);
+            }
             menu.Items.Add(DocumentCommand("CloseDocument", T("Close tab", "关闭标签"), () => host.RequestClose(this), "Ctrl+W"));
             menu.IsOpen = true;
         }

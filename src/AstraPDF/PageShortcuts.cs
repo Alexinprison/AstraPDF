@@ -203,6 +203,17 @@ namespace AstraPDF
         {
             if (e.Key == Key.LeftShift || e.Key == Key.RightShift) return;
             ShowLinkHint(null);
+            if (Overlay.IsMouseCaptured)
+            {
+                if (e.Key == Key.Escape)
+                {
+                    Overlay.ReleaseMouseCapture();
+                    selection = default;
+                    DrawOverlays();
+                }
+                e.Handled = true;
+                return;
+            }
             if (HandleMenuKey(e)) { e.Handled = true; return; }
             bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
@@ -228,6 +239,7 @@ namespace AstraPDF
                 PageNumber.SelectAll();
                 return;
             }
+            if (!immersive && ctrl && shift && e.Key == Key.E) { e.Handled = true; ExportImage(); return; }
             if (ctrl && e.Key == Key.F)
             {
                 e.Handled = true;
@@ -241,7 +253,14 @@ namespace AstraPDF
             if (e.Key == Key.F3) { ClearPagePrefix(); e.Handled = true; Find(shift ? -1 : 1); return; }
             if (Keyboard.FocusedElement is TextBoxBase || Keyboard.FocusedElement is PasswordBox) return;
             if (HandlePageKeys(e)) { e.Handled = true; return; }
-            if (!immersive && ctrl && e.Key == Key.Z) { if (shift) RedoClick(this, e); else UndoClick(this, e); }
+            if (!immersive && ReviewMode.IsChecked == true && Keyboard.Modifiers == ModifierKeys.None &&
+                (e.Key == Key.P || e.Key == Key.E))
+            {
+                (e.Key == Key.P ? InkTool : EraserTool).IsChecked = true;
+                ShowNotes.IsChecked = true;
+                Scroller.Focus();
+            }
+            else if (!immersive && ctrl && e.Key == Key.Z) { if (shift) RedoClick(this, e); else UndoClick(this, e); }
             else if (!immersive && ctrl && e.Key == Key.Y) RedoClick(this, e);
             else if (ctrl && e.Key == Key.C) CopySelection();
             else if ((ctrl || immersive) && (e.Key == Key.Add || e.Key == Key.OemPlus)) ZoomBy(1.2);

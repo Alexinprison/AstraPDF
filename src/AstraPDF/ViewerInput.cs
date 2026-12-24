@@ -54,6 +54,7 @@ namespace AstraPDF
         {
             if (page == null) return;
             e.Handled = true;
+            if (Overlay.IsMouseCaptured) return;
             if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
             {
                 ResetWheelTravel();

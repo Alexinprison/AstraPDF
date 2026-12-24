@@ -83,13 +83,23 @@ namespace AstraPDF
             menuDelay.Stop();
             if (session == null || !owner.IsVisible || !owner.IsEnabled || immersive) return;
             bool review = owner == ReviewMode;
-            if (!preview) (review ? ShowNotes : ShowThumbs).IsChecked = true;
+            if (!preview)
+            {
+                (review ? ShowNotes : ShowThumbs).IsChecked = true;
+                // On narrow panes, focusing the tab may still have a pending scroll.
+                // Finish it before the flyout is positioned and starts watching for scrolling.
+                owner.BringIntoView();
+                ToolbarViewport.UpdateLayout();
+            }
             if (owner == menuOwner) return;
             menuOwner = owner;
             ToolTipService.SetIsEnabled(ReviewMode, !review);
             ReviewTools.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
             PageTools.Visibility = review ? Visibility.Collapsed : Visibility.Visible;
             Point origin = owner.TranslatePoint(new Point(0, owner.ActualHeight), this);
+            if (review) origin.X = Math.Max(origin.X, Sidebar.ActualWidth + 3);
+            ReviewTools.Columns = ActualWidth < 310 ? 1 : 2;
+            ModeMenu.Width = review && ReviewTools.Columns == 2 ? 316 : 196;
             ModeMenu.MaxWidth = ActualWidth;
             ModeMenu.MaxHeight = Math.Max(0, ActualHeight - origin.Y - 4);
             Canvas.SetLeft(ModeMenu, Math.Max(0, Math.Min(origin.X, ActualWidth - ModeMenu.Width - 4)));
@@ -138,12 +148,21 @@ namespace AstraPDF
             }
             if (ModeMenu.IsKeyboardFocusWithin && Keyboard.Modifiers == ModifierKeys.None)
             {
-                if (e.Key == Key.Up || e.Key == Key.Down)
+                bool review = menuOwner == ReviewMode;
+                bool vertical = e.Key == Key.Up || e.Key == Key.Down;
+                if (vertical || (review && (e.Key == Key.Left || e.Key == Key.Right)))
                 {
-                    var panel = menuOwner == PagesMode ? PageTools : ReviewTools;
+                    Panel panel = review ? (Panel)ReviewTools : PageTools;
                     var items = panel.Children.OfType<ButtonBase>().ToArray();
                     int current = Array.IndexOf(items, Keyboard.FocusedElement);
-                    items[(current + items.Length + (e.Key == Key.Down ? 1 : -1)) % items.Length].Focus();
+                    int step = review && vertical ? ReviewTools.Columns : 1;
+                    if (e.Key == Key.Up || e.Key == Key.Left) step = -step;
+                    int next = current;
+                    for (int i = 0; i < items.Length; ++i)
+                    {
+                        next = (next + items.Length + step) % items.Length;
+                        if (items[next].IsEnabled && items[next].Focus()) break;
+                    }
                     return true;
                 }
                 if (e.Key == Key.Enter && tab != null)
@@ -173,10 +192,9 @@ namespace AstraPDF
             ReadMode.ToolTip += T("\nCtrl+G to go to a page · ma to mark · 'a to return",
                 "\nCtrl+G 输入页码 · ma 标记位置 · 'a 返回标记");
             EditMode.ToolTip = T("Click existing text on the page to edit it.", "单击页面上的原有文字进行修改。");
-            string tool = NoteTool.IsChecked == true ? T("Note · Click the page to place a note.", "便笺 · 单击页面放置便笺。")
-                : InkTool.IsChecked == true ? T("Ink · Click and drag to draw on the page.", "手写 · 按住鼠标在页面上书写。")
-                : T("Highlight · Drag across the text you want to highlight.", "高亮 · 拖选要高亮的文字。");
-            ReviewMode.ToolTip = tool + T("\nClick Review to choose a tool.", "\n单击“审阅”选择工具。");
+            foreach (var choice in reviewChoices) choice.Key.ToolTip = ToolInstruction(choice.Value);
+            ReviewMode.ToolTip = ActiveChoice().Content + " · " + ToolInstruction(tool) +
+                T("\nClick Review to choose a tool.", "\n单击“审阅”选择工具。");
             foreach (var mode in new[] { ReadMode, EditMode, ReviewMode })
                 AutomationProperties.SetHelpText(mode, (string)mode.ToolTip);
             AutomationProperties.SetHelpText(PagesMode, T("Open page actions or drag thumbnails to reorder pages.", "打开页面操作菜单，或拖动缩略图调整顺序。"));

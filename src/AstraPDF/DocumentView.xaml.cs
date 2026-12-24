@@ -23,7 +23,7 @@ namespace AstraPDF
         private string reservedPath;
         private bool leavingDocument;
         internal bool IsDirty => session?.IsDirty == true;
-        internal bool HasPendingCloseWork => leavingDocument || activeSave != null || IsDirty;
+        internal bool HasPendingCloseWork => leavingDocument || activeSave != null || activeExport != null || IsDirty;
         internal event EventHandler DocumentChanged;
         private TabHost Host => Window.GetWindow(this) as TabHost ?? Application.Current.MainWindow as TabHost;
         internal string DocumentPath => session?.FilePath;
@@ -38,6 +38,7 @@ namespace AstraPDF
             UpdateCommands();
             SetupPageShortcuts();
             SetupModeMenu();
+            SetupReview();
             ThumbList.GotKeyboardFocus += (s, e) => { if (continuousReading) LeaveReading(false); };
             IsVisibleChanged += (s, e) =>
             {
@@ -197,6 +198,7 @@ namespace AstraPDF
         {
             while (true)
             {
+                if (activeExport != null && !await activeExport) return false;
                 if (activeSave != null && !await activeSave) return false;
                 await WaitForDialogsAsync();
                 if (activeSave != null) continue;
@@ -292,15 +294,24 @@ namespace AstraPDF
             });
         }
 
-        private void UndoClick(object sender, RoutedEventArgs e)
+        private void UndoClick(object sender, RoutedEventArgs e) => RestoreEdit(false);
+        private void RedoClick(object sender, RoutedEventArgs e) => RestoreEdit(true);
+
+        private void RestoreEdit(bool redo)
         {
-            if (session?.CanUndo != true) return;
-            Guard(() => { string label = session.UndoLabel; session.Undo(); RefreshDocument(); Status.Text = T("Undid · ", "已撤销 · ") + OperationName(label); });
-        }
-        private void RedoClick(object sender, RoutedEventArgs e)
-        {
-            if (session?.CanRedo != true) return;
-            Guard(() => { string label = session.RedoLabel; session.Redo(); RefreshDocument(); Status.Text = T("Redid · ", "已重做 · ") + OperationName(label); });
+            if (session == null || !(redo ? session.CanRedo : session.CanUndo)) return;
+            Guard(() =>
+            {
+                string label = redo ? session.RedoLabel : session.UndoLabel;
+                int index = session.PageIndex, id = session.PageId(index), count = session.Document.Count;
+                if (redo) session.Redo();
+                else session.Undo();
+                // Keep the exact view while correcting ink at high zoom. Page changes still
+                // navigate to the page recorded with the restored revision.
+                bool samePage = index == session.PageIndex && count == session.Document.Count && id == session.PageId(index);
+                RefreshDocument(keepViewport: samePage && label != "旋转页面");
+                Status.Text = (redo ? T("Redid · ", "已重做 · ") : T("Undid · ", "已撤销 · ")) + OperationName(label);
+            });
         }
 
         private static string OperationName(string operation)
@@ -312,6 +323,12 @@ namespace AstraPDF
                 case "移动页面": return T("Move pages", operation);
                 case "合并 PDF": return T("Merge PDFs", operation);
                 case "添加手写批注": return T("Draw ink", operation);
+                case "擦除笔迹": return T("Erase ink", operation);
+                case "添加下划线": return T("Underline text", operation);
+                case "添加删除线": return T("Strike through text", operation);
+                case "添加波浪线": return T("Add wavy underline", operation);
+                case "添加文本框": return T("Add text box", operation);
+                case "绘制图形": return T("Draw shape", operation);
                 case "高亮文字": return T("Highlight text", operation);
                 case "修改文字": return T("Edit text", operation);
                 case "添加便笺": return T("Add note", operation);
@@ -338,6 +355,7 @@ namespace AstraPDF
             EditMode.IsEnabled = session.Document.CanEdit;
             ReviewMode.IsEnabled = session.Document.CanReview;
             PagesMode.IsEnabled = session.Document.CanAssemble;
+            ExportImageCommand.IsEnabled = activeExport == null && session.Document.CanCopy;
         }
 
         private void RefreshDocument(bool keepViewport = false)
@@ -399,7 +417,6 @@ namespace AstraPDF
             if (sender == ReviewMode || sender == PagesMode) OpenModeMenu((RadioButton)sender);
             UpdateModes();
         }
-        private void ReviewToolChanged(object sender, RoutedEventArgs e) { if (IsLoaded) UpdateModes(); }
         private void SideChanged(object sender, RoutedEventArgs e) { if (IsLoaded) UpdateSidebar(); }
 
         private void UpdateModes()
@@ -407,8 +424,9 @@ namespace AstraPDF
             ShowLinkHint(null);
             bool review = ReviewMode.IsChecked == true;
             UpdateModeTips();
+            UpdateReviewStyle();
             Overlay.Cursor = ReadingStrip.Cursor = immersive || (!review && EditMode.IsChecked != true) ? Cursors.Arrow :
-                review && HighlightTool.IsChecked != true ? Cursors.Cross : Cursors.IBeam;
+                review && !MarkingText ? Cursors.Cross : Cursors.IBeam;
             PageFrame.BorderBrush = (Brush)FindResource(
                 !immersive && layout == PageLayout.TwoPage ? "Accent" : "PageEdge");
             UpdateSidebar();

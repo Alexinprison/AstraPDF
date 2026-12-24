@@ -30,7 +30,9 @@ namespace AstraPDF.Tests
         [STAThread]
         private static int Main(string[] args)
         {
+            if (IsolatedDesktop.IsChild) return ReaderSmoke.Run(IsolatedDesktop.VerifyChild());
             Console.OutputEncoding = System.Text.Encoding.UTF8;
+            if (args.Length == 1 && args[0] == "--reader-smoke") return IsolatedDesktop.Run();
             bool courseSlides = args.Length == 3 && args[0] == "--course-slides";
             string root = courseSlides ? Path.GetFullPath(args[2]) : args.Length > 0 ? Path.GetFullPath(args[0]) : Path.Combine(Path.GetTempPath(), "AstraPDF-test-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
@@ -45,6 +47,7 @@ namespace AstraPDF.Tests
                 }
                 SlideGraphics.TestSharedGraphics(root);
                 TestDocument(root);
+                ReviewTests.Run(root);
                 TestBookmarks(root);
                 TestLinks(root);
                 TestReadingLocations(root);
@@ -223,7 +226,7 @@ namespace AstraPDF.Tests
             var frame = new DispatcherFrame();
             var run = Dispatcher.CurrentDispatcher.InvokeAsync<Task>(async () =>
             {
-                try { await CheckBackgroundSave(root); }
+                try { await CheckBackgroundSave(root); await ReviewTests.BackgroundInk(root); }
                 finally { frame.Continue = false; }
             }).Task.Unwrap();
             Dispatcher.PushFrame(frame);
@@ -502,6 +505,15 @@ namespace AstraPDF.Tests
             catch (PasswordNeeded) { Check(true, "password prompt for protected file"); }
             using (var doc = new DocumentSession(source, bytes, "read"))
             {
+                var inkFile = Path.Combine(root, "ink-protected.pdf");
+                doc.DrawInk(0, new[] { new Point(70, 40), new Point(130, 80) },
+                    new ReviewStyle(System.Windows.Media.Colors.Blue, 2));
+                doc.Save(inkFile);
+                using (var reopened = new PdfFile(File.ReadAllBytes(inkFile), "read"))
+                using (var page = reopened.OpenPage(0))
+                    Check(reopened.IsEncrypted && page.ErasableInk().Count == 1, "encrypted ink is readable with the password");
+                try { using (new PdfFile(File.ReadAllBytes(inkFile), "wrong")) { } throw new Exception("ink removed password protection"); }
+                catch (PasswordNeeded) { Check(true, "ink retains the document password"); }
                 doc.Change("Edit text", 0, f =>
                 {
                     using (var p = f.OpenPage(0)) p.ReplaceText(Target(p, "ALPHA"), "REVISED", true);
@@ -522,6 +534,16 @@ namespace AstraPDF.Tests
             using (var doc = new PdfFile(File.ReadAllBytes(Path.Combine(fixtureDirectory, "readonly.pdf")), "read"))
             {
                 Check(!doc.CanEdit && !doc.CanReview && !doc.CanAssemble, "honor restricted user permissions");
+                using (var page = doc.OpenPage(0))
+                {
+                    try { page.AddInk(new[] { new Point(42, 10) }); Check(false, "accepted restricted ink"); }
+                    catch (InvalidOperationException) { Check(page.Reviews().Count == 0, "reject ink on a restricted document"); }
+                    if (!doc.CanCopy)
+                    {
+                        try { page.ExportImage(); Check(false, "accepted restricted export"); }
+                        catch (InvalidOperationException) { Check(true, "block PNG export when copying is restricted"); }
+                    }
+                }
             }
         }
 

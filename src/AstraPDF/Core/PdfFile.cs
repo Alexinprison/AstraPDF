@@ -102,13 +102,14 @@ namespace AstraPDF.Core
             return visible;
         }
 
-        internal PdfFile OpenSnapshotForEditing()
+        internal PdfFile OpenSnapshotForEditing(InkEdit ink = null)
         {
-            // Committed session documents always have a pinned input buffer. Reuse those bytes;
-            // apply physical deletions only to this independent, disposable working handle.
-            var copy = new PdfFile((byte[])pinned.Target, password);
+            // A pending ink history can be replayed on the independent handle without
+            // serializing the live document. Apply it before changing physical page numbers.
+            var copy = new PdfFile(ink != null ? (byte[])pinned.Target : NativeBytes(), password);
             try
             {
+                ink?.Replay(copy);
                 if (VisiblePages != null)
                 {
                     copy.MarkNativeEdit();

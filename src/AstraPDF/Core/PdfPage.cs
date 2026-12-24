@@ -47,13 +47,14 @@ namespace AstraPDF.Core
             }
         }
 
-        public BitmapSource Render(double requestedWidth, double requestedHeight)
+        public BitmapSource Render(double requestedWidth, double requestedHeight, double? exportDpi = null)
         {
             double factor = Math.Min(1, Math.Min(8192 / Math.Max(requestedWidth, requestedHeight),
                 Math.Sqrt(12000000 / (requestedWidth * requestedHeight))));
             int w = Math.Max(1, (int)Math.Ceiling(requestedWidth * factor));
             int h = Math.Max(1, (int)Math.Ceiling(requestedHeight * factor));
-            var image = new WriteableBitmap(w, h, 96, 96, PixelFormats.Bgr32, null);
+            double dpi = exportDpi.HasValue ? Math.Max(1, exportDpi.Value * factor) : 96;
+            var image = new WriteableBitmap(w, h, dpi, dpi, PixelFormats.Bgr32, null);
             image.Lock();
             try
             {

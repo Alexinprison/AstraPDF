@@ -100,8 +100,11 @@
         <Style x:Key="ReviewChoice" TargetType="RadioButton">
             <Setter Property="Template">
                 <Setter.Value><ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Item" Padding="10,6" CornerRadius="4" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                    <Border x:Name="Item" Padding="7,7" CornerRadius="4" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
                         <DockPanel>
+                            <Path DockPanel.Dock="Left" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                  Width="18" Height="18" Margin="0,0,8,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.55"
+                                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                             <Path x:Name="Check" DockPanel.Dock="Right" VerticalAlignment="Center" Visibility="Hidden"
                                   Data="M0,5 L4,9 L12,1" Stroke="{StaticResource Accent}" StrokeThickness="1.8"/>
                             <ContentPresenter/>
@@ -110,11 +113,27 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Item" Property="Background" Value="#E8F2ED"/>
                             <Setter Property="Foreground" Value="{StaticResource Accent}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Item" Property="Background" Value="#DEEAE4"/></Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Item" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Swatch" TargetType="RadioButton">
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="RadioButton">
+                    <Grid Height="24" Background="Transparent">
+                        <Ellipse x:Name="Ring" Width="18" Height="18" StrokeThickness="1.5"/>
+                        <Ellipse Width="12" Height="12" Fill="{TemplateBinding Background}"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="#94ACA1"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{StaticResource Ink}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="StrokeDashArray" Value="2 1"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate></Setter.Value>
             </Setter>
@@ -300,22 +319,49 @@
                                         </HierarchicalDataTemplate></TreeView.ItemTemplate>
                                     </TreeView>
                                 </Grid>
-                                <DockPanel x:Name="ReviewPanel" Visibility="Collapsed" Margin="6,4">
-                                    <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center">
-                                        <Button Content="编辑" Click="EditReviewClick"/><Button Content="删除" Click="RemoveReviewClick"/>
-                                    </WrapPanel>
-                                    <Grid>
-                                        <TextBlock x:Name="NoReviews" Text="此页暂无批注" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource Quiet}" HorizontalAlignment="Center" Margin="0,14"/>
-                                        <ListBox x:Name="ReviewList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                            SelectionChanged="ReviewSelection" MouseDoubleClick="EditReviewClick" AutomationProperties.Name="本页批注列表">
-                                            <ListBox.ItemTemplate><DataTemplate>
-                                                <StackPanel Margin="3,5" MaxWidth="124"><TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
-                                                    <TextBlock Text="{Binding Content}" TextWrapping="Wrap" MaxHeight="62" Foreground="{StaticResource Quiet}" Margin="0,3,0,0"/>
-                                                </StackPanel>
-                                            </DataTemplate></ListBox.ItemTemplate>
-                                        </ListBox>
-                                    </Grid>
-                                </DockPanel>
+                                <ScrollViewer x:Name="ReviewPanel" Visibility="Collapsed" Margin="6,4" Focusable="False"
+                                              HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                    <DockPanel Height="{Binding ActualHeight, ElementName=ReviewPanel}" MinHeight="190">
+                                        <StackPanel x:Name="ReviewStylePanel" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,5">
+                                            <DockPanel>
+                                                <Button x:Name="QuickEraser" DockPanel.Dock="Right" Click="ToggleEraser" Padding="5,4">
+                                                    <Path x:Name="QuickEraserIcon" Width="18" Height="18"
+                                                          Stroke="{StaticResource Accent}" StrokeThickness="1.6" StrokeLineJoin="Round"/>
+                                                </Button>
+                                                <Button x:Name="ActiveTool" Click="ChooseReviewTool" Padding="4,4" HorizontalContentAlignment="Stretch">
+                                                    <DockPanel>
+                                                        <Path DockPanel.Dock="Right" Data="M0,0 L4,4 L8,0" VerticalAlignment="Center" Margin="4,0,1,0"
+                                                              Stroke="{StaticResource Quiet}" StrokeThickness="1.4"/>
+                                                        <TextBlock x:Name="ActiveToolName" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
+                                                    </DockPanel>
+                                                </Button>
+                                            </DockPanel>
+                                            <UniformGrid x:Name="ReviewColors" Rows="1" Margin="0,1"/>
+                                            <DockPanel x:Name="ReviewSize">
+                                                <TextBlock DockPanel.Dock="Right" x:Name="SizeLabel" MinWidth="38" TextAlignment="Right"
+                                                           VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource Quiet}"/>
+                                                <Slider x:Name="SizeSlider" Minimum="0.5" Maximum="8" TickFrequency="0.5" SmallChange="0.5"
+                                                        VerticalAlignment="Center" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="ReviewSizeChanged"/>
+                                            </DockPanel>
+                                            <Border Background="{StaticResource Line}" Height="1" Margin="3,6,3,0"/>
+                                        </StackPanel>
+                                        <UniformGrid DockPanel.Dock="Bottom" Columns="2">
+                                            <Button Content="编辑" Padding="2,5" Click="EditReviewClick"/>
+                                            <Button Content="删除" Padding="2,5" Click="RemoveReviewClick"/>
+                                        </UniformGrid>
+                                        <Grid>
+                                            <TextBlock x:Name="NoReviews" Text="此页暂无批注" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource Quiet}" HorizontalAlignment="Center" Margin="0,14"/>
+                                            <ListBox x:Name="ReviewList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                SelectionChanged="ReviewSelection" MouseDoubleClick="EditReviewClick" AutomationProperties.Name="本页批注列表">
+                                                <ListBox.ItemTemplate><DataTemplate>
+                                                    <StackPanel Margin="3,5" MaxWidth="124"><TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Content}" TextWrapping="Wrap" MaxHeight="62" Foreground="{StaticResource Quiet}" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                </DataTemplate></ListBox.ItemTemplate>
+                                            </ListBox>
+                                        </Grid>
+                                    </DockPanel>
+                                </ScrollViewer>
                             </Grid>
                         </DockPanel>
                     </Border>
@@ -408,11 +454,32 @@
                 </Border>
                 <ScrollViewer x:Name="ModeMenuScroll" Margin="6" Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <Grid KeyboardNavigation.TabNavigation="Cycle">
-                        <StackPanel x:Name="ReviewTools" Visibility="Collapsed">
-                            <RadioButton x:Name="HighlightTool" Content="高亮" IsChecked="True" Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick" ToolTip="拖选文字添加高亮"/>
-                            <RadioButton x:Name="NoteTool" Content="便笺" Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick" ToolTip="单击页面添加便笺"/>
-                            <RadioButton x:Name="InkTool" Content="手写" Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick" ToolTip="在页面上按住并拖动"/>
-                        </StackPanel>
+                        <UniformGrid x:Name="ReviewTools" Columns="2" Visibility="Collapsed">
+                            <RadioButton x:Name="HighlightTool" Content="高亮" Tag="M3,12 L4,9 12,1 16,5 8,13 5,14 Z M5,8 L9,12 M2,16 H16" IsChecked="True"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                            <RadioButton x:Name="UnderlineTool" Content="下划线" Tag="M4,2 V8 C4,14 14,14 14,8 V2 M2,16 H16"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                            <RadioButton x:Name="SquigglyTool" Content="波浪线" Tag="M4,2 V7 C4,13 14,13 14,7 V2 M1,15 Q3,12 5,15 T9,15 T13,15 T17,15"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                            <RadioButton x:Name="StrikeoutTool" Content="删除线" Tag="M14,4 C10,-1 1,3 6,7 M13,11 C17,16 6,18 4,13 M1,9 H17"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                            <RadioButton x:Name="InkTool" Content="画笔" Tag="M1,16 Q7,10 8,14 T16,13 M3,12 L4,8 11,1 15,5 8,12 3,13 Z M9,3 L13,7"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                            <RadioButton x:Name="EraserTool" Content="橡皮擦" Tag="M2,11 L11,2 16,7 8,15 6,15 Z M6,7 L11,12 M8,15 H16"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                            <RadioButton x:Name="LineTool" Content="直线" Tag="M2,16 L16,2"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                            <RadioButton x:Name="ArrowTool" Content="箭头" Tag="M2,16 L16,2 M7,2 H16 V11"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                            <RadioButton x:Name="RectangleTool" Content="矩形" Tag="M1.5,3 H16.5 V15 H1.5 Z"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                            <RadioButton x:Name="EllipseTool" Content="椭圆" Tag="M1,9 A8,6 0 1 0 17,9 A8,6 0 1 0 1,9 Z"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                            <RadioButton x:Name="NoteTool" Content="便笺" Tag="M2,2 H16 V12 H8 L4,16 V12 H2 Z M5,6 H13 M5,9 H10"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                            <RadioButton x:Name="TextBoxTool" Content="文本框" Tag="M2,4 V2 H16 V4 M9,2 V15 M5,15 H13"
+                                         Style="{StaticResource ReviewChoice}" Checked="ReviewToolChanged" Click="ReviewChoiceClick"/>
+                        </UniformGrid>
                         <StackPanel x:Name="PageTools" Visibility="Collapsed">
                             <StackPanel.Resources>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -422,6 +489,7 @@
                             </StackPanel.Resources>
                             <Button x:Name="MergeCommand" Content="合并 PDF…"/>
                             <Button x:Name="SplitCommand" Content="拆分…"/>
+                            <Button x:Name="ExportImageCommand" Content="导出当前页为 PNG…" ToolTip="Ctrl+Shift+E" Click="ExportImageClick"/>
                             <Separator/>
                             <Button x:Name="MoveUpCommand" Content="前移"/>
                             <Button x:Name="MoveDownCommand" Content="后移"/>

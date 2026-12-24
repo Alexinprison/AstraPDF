@@ -88,6 +88,18 @@ namespace AstraPDF.Tests
             });
         }
 
+        internal static byte[] LockedInk()
+        {
+            string ink = "<< /Type /Annot /Subtype /Ink /Rect [10 10 100 100] /InkList [[12 12 50 68 90 90]] /F ";
+            return Pack(new List<string>
+            {
+                "<< /Type /Catalog /Pages 2 0 R >>",
+                "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources <<>> /Annots [4 0 R 5 0 R 6 0 R] >>",
+                ink + "132 >>", ink + "2 >>", ink + "4 >>"
+            });
+        }
+
         internal static byte[] Form()
         {
             var stream = "1 0 0 rg 0 0 90 50 re f";

@@ -1,4 +1,4 @@
-# AstraPDF 1.8.2 User Guide
+# AstraPDF 1.9.0 User Guide
 
 [中文使用说明](使用说明.md) · [Download the latest release](https://github.com/Alexinprison/AstraPDF/releases/latest)
 
@@ -32,7 +32,7 @@ The four icons to the left of the zoom controls are **Single page**, **Two pages
 - Press `Ctrl+G` to select the page number, type a number and press `Enter`. Press `Esc` to cancel. In full screen, `Ctrl+G` brings the controls back.
 - Type a page number followed by `g` or `G` to jump to it. For page 12, press `1`, `2`, then `G`. Press `Esc` to cancel a pending command. Press `gg` for the first page or `Shift+G` for the last.
 - Press `Ctrl+F` to search, `Enter` or `F3` for the next match, and `Shift+F3` for the previous match. In the search, page-number and zoom fields, letters, digits and `Delete` edit the field.
-- In **Read**, drag over text with the arrow pointer and press `Ctrl+C` to copy. **Edit text** and **Highlight** use a text cursor. **Note** and **Ink** use a crosshair.
+- In **Read**, drag over text with the arrow pointer and press `Ctrl+C` to copy. **Edit text** and text markup tools use a text cursor. Pen, shape and note tools use a crosshair.
 
 ### Following links and returning to your place
 
@@ -93,13 +93,33 @@ Use **Fit longer text to the original width** to compress a longer replacement h
 
 ## Reviewing
 
-Click **Review** to choose a tool. Drag across text with **Highlight**, click a location with **Note** to enter a comment, or draw on the page with **Ink**. Click **Review** again to switch tools. A check mark shows the active tool.
+Click **Review** and choose a tool. The current tool appears at the top of **Comments**. Click its name to open the menu again. Each tab remembers the color and size of each tool. Changing these settings affects new annotations only.
 
-Use the **Comments** sidebar to locate, view, edit or remove a comment on the current page. Pressing `Delete` in this list removes the selected comment. Saving writes highlights, notes and ink as standard PDF annotations.
+![The Review menu with Pen selected. The sidebar has a color palette, a width slider and an eraser shortcut.](docs/review-en.png)
+
+| Tool | How to use it |
+| --- | --- |
+| Pen `P` | Drag to draw or click to make a dot. Choose a color and adjust the stroke width in the sidebar. |
+| Eraser `E` | Drag across ink to erase whole strokes. A single sweep can remove several strokes. Some PDFs group multiple strokes into one ink annotation, which is erased as a unit. |
+| Highlight, Underline, Squiggly, Strikethrough | Drag across selectable text, including multiple lines. Use the pen or shapes for scans and outlined text. |
+| Line, Arrow | Drag from the start to the end. Release at the arrowhead. |
+| Rectangle, Ellipse | Drag between opposite corners to outline an area. |
+| Note | Click to leave a comment. The page shows an icon and the sidebar displays the text. |
+| Text box | Set the font size, click the page, then enter text to display directly on it. Supports Chinese, English and line breaks. |
+
+The pen and eraser shortcuts work in **Review**. Press `Esc` during a drag to cancel. After releasing the mouse, press `u` or `Ctrl+Z` to undo and `Ctrl+Y` to redo. A single undo restores every stroke removed in one sweep.
+
+Click a comment in the sidebar to locate it. Double-click to view or edit the text. Select a comment and click **Delete** or press `Delete` in the list to remove it. The eraser only acts on visible, unlocked ink. Text boxes created in AstraPDF remain editable. For text boxes from other readers you can view the text. Saving stores standard PDF annotations separately from the underlying page content. Review tools are unavailable when the PDF restricts annotations.
+
+## Exporting a page as PNG
+
+Choose **Export page as PNG…** from **Documents** or **Organize pages**, or press `Ctrl+Shift+E`. In two-page view, select the page to export first. Choose a file name ending in `.png`.
+
+The image includes the current page's rotation, crop and visible annotations, including unsaved changes. Search indicators, temporary text selections and window controls stay out of the picture. Exporting leaves the PDF's save state unchanged. AstraPDF renders at 144 dpi and scales down oversized pages. Image export is unavailable when copying is restricted.
 
 ## Organizing pages
 
-Hover over **Organize pages** to see the actions without changing mode. Click the tab to switch to thumbnails and drag pages, or pick an action from the menu. With **Review** or **Organize pages** focused, press `↓` to open the menu, `↑` or `↓` to move, `Enter` to choose, and `Esc` to close.
+Hover over **Organize pages** to see the actions without changing mode. Click the tab to switch to thumbnails and drag pages, or pick an action from the menu. With **Review** or **Organize pages** focused, press `↓` to open the menu, the arrow keys to move, `Enter` to choose, and `Esc` to close.
 
 Use these commands in the document or thumbnail list. Addresses refer to the current page numbering. At least one page must remain.
 

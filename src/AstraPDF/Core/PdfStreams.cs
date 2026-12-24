@@ -6,7 +6,7 @@ using System.Text;
 namespace AstraPDF.Core
 {
     // qpdf owns the object handles and the output buffer. Its input remains pinned until cleanup.
-    internal sealed class PdfStreams : IDisposable
+    internal sealed partial class PdfStreams : IDisposable
     {
         internal static readonly Encoding Bytes = Encoding.GetEncoding(28591);
         private const string Dll = "qpdf30.dll";
@@ -56,9 +56,10 @@ namespace AstraPDF.Core
 
         // Background saves use a private qpdf handle so that PDFium remains exclusively
         // on the reader's thread. Removing pages in the source retains catalog-level data.
-        internal static byte[] KeepPages(byte[] bytes, string password, int[] visiblePages)
+        internal static byte[] WriteChanges(byte[] bytes, string password, int[] visiblePages, InkEdit ink)
         {
             bool encrypted;
+            int expected;
             byte[] output;
             using (var source = new PdfStreams(bytes, password))
             {
@@ -66,13 +67,18 @@ namespace AstraPDF.Core
                 source.Check();
                 int count = qpdf_get_num_pages(source.doc);
                 source.Check();
-                int kept = visiblePages.Length - 1;
-                for (int i = count - 1; i >= 0; i--)
+                expected = visiblePages?.Length ?? count;
+                if (ink != null) source.ApplyInk(ink);
+                if (visiblePages != null)
                 {
-                    if (kept >= 0 && i == visiblePages[kept]) kept--;
-                    else source.Check(qpdf_remove_page(source.doc, source.Page(i)));
+                    int kept = visiblePages.Length - 1;
+                    for (int i = count - 1; i >= 0; i--)
+                    {
+                        if (kept >= 0 && i == visiblePages[kept]) kept--;
+                        else source.Check(qpdf_remove_page(source.doc, source.Page(i)));
+                    }
+                    if (kept != -1) throw new InvalidDataException(Lang.T("Could not delete the selected pages.", "删除页面失败。"));
                 }
-                if (kept != -1) throw new InvalidDataException(Lang.T("Could not delete the selected pages.", "删除页面失败。"));
                 output = source.Write();
             }
             using (var check = new PdfStreams(output, password))
@@ -81,7 +87,7 @@ namespace AstraPDF.Core
                 check.Check();
                 bool stillEncrypted = qpdf_is_encrypted(check.doc) != 0;
                 check.Check();
-                if (count != visiblePages.Length || stillEncrypted != encrypted)
+                if (count != expected || stillEncrypted != encrypted)
                     throw new InvalidDataException(Lang.T("The edited PDF failed its integrity check.", "编辑结果未通过完整性检查。"));
             }
             return output;
